@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Icon } from '@iconify/vue';
+import { NTooltip } from 'naive-ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -10,6 +12,7 @@ import type { SmartLinkConfig, TextStyle } from './types';
 const props = defineProps<{
   widget: Widget;
   status: 'ok' | 'down' | 'unknown';
+  latencyMs?: number;
   interactive: boolean;
 }>();
 
@@ -17,24 +20,21 @@ const { t } = useI18n();
 
 const cfg = computed<SmartLinkConfig>(() => {
   const c = (props.widget.config ?? {}) as Partial<SmartLinkConfig>;
-  // Resolve `display_mode` first; fall back to the legacy show_* triplet
-  // so existing widgets keep rendering. The triplet's "all-off" combination
-  // is silently coerced to title_url so we never produce an empty tile.
   const mode = resolveDisplayMode(c);
-  const def: SmartLinkConfig = {
-    title: c.title && c.title.length > 0 ? c.title : t('smartlink.defaultTitle'),
+  const explicitHideIcon = c.show_icon === false && mode !== 'icon_only';
+  return {
+    title: c.title && c.title.trim().length > 0 ? c.title.trim() : t('smartlink.defaultTitle'),
     url: c.url ?? '',
     layout: c.layout === 'vertical' ? 'vertical' : 'horizontal',
     display_mode: mode,
-    show_icon: showIconOf(mode),
-    show_title: showTitleOf(mode),
-    show_url: showUrlOf(mode),
+    show_icon: !explicitHideIcon,
+    show_title: mode === 'title_only' || mode === 'title_url',
+    show_url: mode === 'url_only' || mode === 'title_url',
     title_style: { ...(c.title_style ?? {}) },
     url_style: { ...(c.url_style ?? {}) },
     open_in_new_tab: c.open_in_new_tab ?? true,
     probe: c.probe,
   };
-  return def;
 });
 
 function resolveDisplayMode(
@@ -48,7 +48,6 @@ function resolveDisplayMode(
   ) {
     return c.display_mode;
   }
-  // Legacy triplet → enum.
   const showI = c.show_icon !== false;
   const showT = c.show_title !== false;
   const showU = c.show_url !== false;
@@ -59,40 +58,47 @@ function resolveDisplayMode(
   return 'title_url';
 }
 
-function showIconOf(m: SmartLinkConfig['display_mode']): boolean {
-  return m !== 'title_only' && m !== 'url_only' && m !== 'title_url'
-    ? true
-    : true; // icon stays visible alongside text by default
-}
+const probeEnabled = computed(() => cfg.value.probe?.enabled !== false);
 
-function showTitleOf(m: SmartLinkConfig['display_mode']): boolean {
-  return m === 'title_only' || m === 'title_url';
-}
-
-function showUrlOf(m: SmartLinkConfig['display_mode']): boolean {
-  return m === 'url_only' || m === 'title_url';
-}
-
-// Default grid footprint 12x8.
 const DEFAULT_W = 12;
 const DEFAULT_H = 8;
-const scale = computed(() => {
+const s = computed(() => {
   const rw = props.widget.w / DEFAULT_W;
   const rh = props.widget.h / DEFAULT_H;
-  return Math.max(1, Math.min(rw, rh));
+  return Math.max(0.92, Math.min(1.45, Math.min(rw, rh)));
 });
 
-const s = computed(() => scale.value);
-
 const statusMeta = computed(() => {
+  const ms = typeof props.latencyMs === 'number' && props.latencyMs >= 0 ? `${props.latencyMs} ms` : '';
   switch (props.status) {
     case 'ok':
-      return { color: 'var(--astro-status-ok)', label: 'Online' };
+      return {
+        color: 'var(--astro-status-ok)',
+        glow: '0 0 8px var(--astro-status-ok)',
+        label: ms ? `${t('admin.statusOnline')} · ${ms}` : t('admin.statusOnline'),
+        latencyText: ms,
+      };
     case 'down':
-      return { color: 'var(--astro-status-err)', label: 'Offline' };
+      return {
+        color: 'var(--astro-status-err)',
+        glow: '0 0 8px var(--astro-status-err)',
+        label: t('admin.statusOffline'),
+        latencyText: '',
+      };
     default:
-      return { color: 'var(--astro-status-unknown)', label: 'Unknown' };
+      return {
+        color: 'var(--astro-status-unknown)',
+        glow: 'none',
+        label: t('admin.statusUnknown'),
+        latencyText: '',
+      };
   }
+});
+
+const displayUrl = computed(() => {
+  const raw = (cfg.value.url ?? '').trim();
+  if (!raw) return '';
+  return raw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 });
 
 const titleCss = computed(() => textStyleToCss(cfg.value.title_style, false));
@@ -100,18 +106,15 @@ const urlCss = computed(() => textStyleToCss(cfg.value.url_style, true));
 
 function textStyleToCss(st: TextStyle | undefined, isUrl: boolean): Record<string, string> {
   const out: Record<string, string> = {};
-  if (!st) {
-    out.color = 'var(--astro-text-primary)';
-    if (isUrl) out.fontSize = `${Math.round(12 * s.value)}px`;
-    return out;
-  }
-  if (st.font_size) {
+  if (st?.font_size) {
     out.fontSize = st.font_size;
-  } else if (isUrl) {
-    out.fontSize = `${Math.round(12 * s.value)}px`;
+  } else {
+    out.fontSize = `${Math.round((isUrl ? 11.5 : 14.5) * s.value)}px`;
   }
-  if (st.font_weight) out.fontWeight = String(st.font_weight);
-  if (st.color && st.color.trim() !== '') {
+  if (st?.font_weight) {
+    out.fontWeight = String(st.font_weight);
+  }
+  if (st?.color && st.color.trim() !== '') {
     out.color = st.color;
   } else {
     out.color = isUrl ? 'var(--astro-text-secondary)' : 'var(--astro-text-primary)';
@@ -121,26 +124,22 @@ function textStyleToCss(st: TextStyle | undefined, isUrl: boolean): Record<strin
 
 const isVertical = computed(() => cfg.value.layout === 'vertical');
 
-const linkStyle = computed(() => {
-  const pad = Math.round(16 * s.value);
-  const gap = Math.round(isVertical.value ? 8 : 12) * s.value;
+const linkStyle = computed((): Record<string, string> => {
+  const padX = Math.round(14 * s.value);
+  const padY = Math.round(10 * s.value);
+  const gap = Math.round((isVertical.value ? 8 : 13) * s.value);
   return {
-    padding: `${pad}px`,
-    gap: `${Math.round(gap)}px`,
-  } as Record<string, string>;
+    padding: `${padY}px ${padX}px`,
+    gap: `${gap}px`,
+  };
 });
 
-const textColStyle = computed(() => {
-  const gap = Math.round((isVertical.value ? 8 : 4) * s.value);
-  return { gap: `${gap}px` } as Record<string, string>;
-});
-
-const dotSize = computed(() => `${Math.round(8 * s.value)}px`);
-
-const iconSize = computed(() => `${Math.round(36 * s.value)}px`);
+const iconWrapSize = computed(() => `${Math.round(42 * s.value)}px`);
+const iconSize = computed(() => `${Math.round(26 * s.value)}px`);
+const dotSize = computed(() => `${Math.round(7.5 * s.value)}px`);
 
 function onClick(e: MouseEvent): void {
-  if (!props.interactive) {
+  if (!props.interactive || !cfg.value.url) {
     e.preventDefault();
   }
 }
@@ -148,10 +147,10 @@ function onClick(e: MouseEvent): void {
 
 <template>
   <a
-    :href="cfg.url"
+    :href="cfg.url || undefined"
     :target="cfg.open_in_new_tab ? '_blank' : '_self'"
     rel="noopener noreferrer"
-    class="group flex h-full w-full min-h-0 min-w-0 transition-transform duration-200 hover:brightness-110 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] motion-reduce:transition-none motion-reduce:hover:shadow-none motion-reduce:hover:brightness-100"
+    class="smart-link group relative flex h-full w-full min-h-0 min-w-0 select-none no-underline"
     :class="[
       isVertical ? 'flex-col items-center justify-center text-center' : 'flex-row items-center text-left',
       { 'pointer-events-none': !interactive },
@@ -159,55 +158,134 @@ function onClick(e: MouseEvent): void {
     :style="linkStyle"
     @click="onClick"
   >
-    <WidgetIcon
-      v-if="cfg.show_icon"
-      class="shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100"
-      :type="widget.icon_type"
-      :value="widget.icon_value"
-      :size="iconSize"
-      fallback="mdi:link-variant"
-    />
+    <!-- Crisp rounded icon container -->
     <div
-      class="min-w-0 flex-1 overflow-hidden"
-      :class="isVertical ? 'flex-col items-center' : 'flex-col justify-center'"
-      :style="textColStyle"
+      v-if="cfg.show_icon"
+      class="smart-link__icon relative flex shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105"
+      :style="{ width: iconWrapSize, height: iconWrapSize }"
+    >
+      <WidgetIcon
+        :type="widget.icon_type"
+        :value="widget.icon_value"
+        :size="iconSize"
+        fallback="mdi:web"
+      />
+      <!-- Compact status dot anchored on icon corner for icon_only mode -->
+      <span
+        v-if="probeEnabled && cfg.display_mode === 'icon_only'"
+        class="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-slate-950/80"
+        :style="{
+          backgroundColor: statusMeta.color,
+          boxShadow: statusMeta.glow,
+          width: dotSize,
+          height: dotSize,
+        }"
+        :title="statusMeta.label"
+      />
+    </div>
+
+    <!-- Title + clean host subtitle -->
+    <div
+      v-if="cfg.show_title || cfg.show_url"
+      class="flex min-w-0 flex-1 flex-col justify-center overflow-hidden"
+      :class="isVertical ? 'items-center' : 'items-start'"
+      style="gap: 3px"
     >
       <div
         v-if="cfg.show_title"
-        class="flex items-center gap-2"
-        :class="isVertical ? 'justify-center' : ''"
+        class="flex max-w-full items-center gap-2"
+        :class="isVertical ? 'justify-center' : 'w-full'"
       >
         <span
-          class="inline-block shrink-0 rounded-full"
-          :style="{ backgroundColor: statusMeta.color, width: dotSize, height: dotSize }"
-          :title="statusMeta.label"
-        />
-        <span
-          class="truncate font-medium"
+          class="truncate font-semibold tracking-[-0.01em] leading-snug"
           :title="cfg.title"
           :style="titleCss"
-        >{{ cfg.title }}</span>
+        >
+          {{ cfg.title }}
+        </span>
       </div>
-      <div
-        v-else-if="cfg.show_url"
-        class="flex items-center gap-2"
-        :class="isVertical ? 'justify-center' : ''"
-      >
-        <span
-          class="inline-block shrink-0 rounded-full"
-          :style="{ backgroundColor: statusMeta.color, width: dotSize, height: dotSize }"
-          :title="statusMeta.label"
-        />
-        <span
-          class="block truncate opacity-90"
-          :style="urlCss"
-        >{{ cfg.url }}</span>
-      </div>
+
       <span
-        v-if="cfg.show_title && cfg.show_url"
-        class="block truncate opacity-90"
+        v-if="cfg.show_url && displayUrl"
+        class="astro-mono-num block max-w-full truncate opacity-80 leading-tight"
+        :title="cfg.url"
         :style="urlCss"
-      >{{ cfg.url }}</span>
+      >
+        {{ displayUrl }}
+      </span>
+    </div>
+
+    <!-- Right-side status dot + subtle hover latency/launch cue (horizontal layout) -->
+    <div
+      v-if="!isVertical && cfg.display_mode !== 'icon_only'"
+      class="flex shrink-0 flex-col items-end justify-center gap-1 self-stretch"
+    >
+      <NTooltip
+        v-if="probeEnabled && interactive"
+        trigger="hover"
+        placement="top"
+      >
+        <template #trigger>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2 py-0.5">
+            <span
+              class="inline-block shrink-0 rounded-full"
+              :style="{
+                backgroundColor: statusMeta.color,
+                boxShadow: statusMeta.glow,
+                width: dotSize,
+                height: dotSize,
+              }"
+            />
+            <span
+              v-if="status === 'ok' && statusMeta.latencyText"
+              class="astro-mono-num hidden text-[10px] text-[color:var(--astro-text-secondary)] opacity-85 sm:inline"
+            >
+              {{ statusMeta.latencyText }}
+            </span>
+          </span>
+        </template>
+        {{ statusMeta.label }}
+      </NTooltip>
+      <span
+        v-else-if="probeEnabled"
+        class="inline-block shrink-0 rounded-full"
+        :style="{
+          backgroundColor: statusMeta.color,
+          boxShadow: statusMeta.glow,
+          width: dotSize,
+          height: dotSize,
+        }"
+      />
+
+      <Icon
+        v-if="interactive"
+        icon="mdi:arrow-top-right"
+        width="14"
+        height="14"
+        class="text-[color:var(--astro-text-secondary)] opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[color:var(--astro-accent)] group-hover:opacity-90"
+      />
     </div>
   </a>
 </template>
+
+<style scoped>
+.smart-link__icon {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.09));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.smart-link__icon :deep(img) {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.35));
+}
+
+:root[data-theme='light'] .smart-link__icon {
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: none;
+}
+
+:root[data-theme='light'] .smart-link__icon :deep(img) {
+  filter: none;
+}
+</style>

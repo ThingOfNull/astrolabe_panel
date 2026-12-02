@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import CanvasGrid from './CanvasGrid.vue';
 import SmartGuides from './SmartGuides.vue';
 import WidgetFrame from './WidgetFrame.vue';
+import WidgetTile from './WidgetTile.vue';
 import type { CanvasMode, Rect, Widget } from './types';
 import { DESIGN_GRID_HEIGHT, DESIGN_GRID_WIDTH } from './types';
 import { findFreeSpot, pxToMultiplier, rectsOverlap } from './geometry';
@@ -19,8 +20,9 @@ const props = withDefaults(
     mode: CanvasMode;
     scale?: number;
     selectedIds?: number[];
+    showGrid?: boolean;
   }>(),
-  { scale: 1, selectedIds: () => [] as number[] },
+  { scale: 1, selectedIds: () => [] as number[], showGrid: true },
 );
 
 const emit = defineEmits<{
@@ -32,6 +34,7 @@ const emit = defineEmits<{
   (e: 'update', id: number, rect: Rect): void;
   (e: 'updateMany', updates: { id: number; rect: Rect }[]): void;
   (e: 'edit', id: number): void;
+  (e: 'duplicate', id: number): void;
   (e: 'delete', id: number): void;
   (e: 'drop', payload: { type: string; rect: Rect }): void;
   (e: 'marquee', ids: number[], modifiers: { ctrl: boolean; meta: boolean }): void;
@@ -316,7 +319,7 @@ function onDrop(e: DragEvent): void {
   >
     <CanvasGrid
       :base-px="basePx"
-      :visible="mode === 'edit'"
+      :visible="mode === 'edit' && showGrid"
     />
     <SmartGuides
       v-if="mode === 'edit'"
@@ -324,28 +327,45 @@ function onDrop(e: DragEvent): void {
       :others="guideOtherRects"
       :base-px="basePx"
     />
-    <WidgetFrame
-      v-for="w in widgets"
-      :key="w.id"
-      :widget="w"
-      :base-px="basePx"
-      :mode="mode"
-      :scale="scale"
-      :selected="isSelected(w.id)"
-      :multi-selected="isSelected(w.id) && selectedIds.length > 1"
-      :others="othersFor(w.id)"
-      @select="(id, mods) => emit('select', id, mods)"
-      @update="(id, rect) => onWidgetUpdate(id, rect)"
-      @edit="emit('edit', $event)"
-      @delete="emit('delete', $event)"
-      @multi-move="onMultiMove"
-      @multi-commit="onMultiCommit"
-    >
-      <slot
-        name="widget"
+    <template v-if="mode === 'view'">
+      <WidgetTile
+        v-for="w in widgets"
+        :key="w.id"
         :widget="w"
-      />
-    </WidgetFrame>
+        :base-px="basePx"
+        layout="floating"
+      >
+        <slot
+          name="widget"
+          :widget="w"
+        />
+      </WidgetTile>
+    </template>
+    <template v-else>
+      <WidgetFrame
+        v-for="w in widgets"
+        :key="w.id"
+        :widget="w"
+        :base-px="basePx"
+        :mode="mode"
+        :scale="scale"
+        :selected="isSelected(w.id)"
+        :multi-selected="isSelected(w.id) && selectedIds.length > 1"
+        :others="othersFor(w.id)"
+        @select="(id, mods) => emit('select', id, mods)"
+        @update="(id, rect) => onWidgetUpdate(id, rect)"
+        @edit="emit('edit', $event)"
+        @duplicate="emit('duplicate', $event)"
+        @delete="emit('delete', $event)"
+        @multi-move="onMultiMove"
+        @multi-commit="onMultiCommit"
+      >
+        <slot
+          name="widget"
+          :widget="w"
+        />
+      </WidgetFrame>
+    </template>
     <!-- Marquee overlay -->
     <div
       v-if="marquee"

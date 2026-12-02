@@ -1,97 +1,94 @@
 /* =====================================================================
- * Astrolabe design tokens
+ * Astrolabe Design Tokens v2
  *
- * Single source of truth for radius, elevation, typography scale, surface
- * layers, and accent roles. Older "--astro-accent / --astro-glass-bg" vars
- * remain here so existing components keep rendering; new work should prefer
- * the scoped tokens below.
- *
- * Scale is intentionally small:
- *  - radius × 5  (xs → pill)
- *  - elev   × 4  (0 → 3)
- *  - fs     × 6  (xs → display)
- *  - surface × 2 (widget board vs overlay)
- *  - accent × 3  (brand / interactive / selection)
- *
- * Every visual decision below five tokens either fits a token or is a bug.
+ * Obsidian frosted glass + Linear/Raycast-inspired precision surfaces.
+ * Keeps legacy --astro-* vars intact for backward compatibility while
+ * providing dedicated admin surface tokens and valid box-shadow tokens.
  * ===================================================================== */
 
 :root,
 :root[data-theme='dark'] {
+  color-scheme: dark;
+
   /* Radius */
-  --radius-xs: 4px;
+  --radius-xs: 6px;
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-pill: 9999px;
 
-  /* Typography scale (px). Inter's 13/15 axis beats 12/14 for UI density. */
+  /* Typography scale */
   --fs-xs: 11px;
   --fs-sm: 13px;
-  --fs-base: 15px;
-  --fs-lg: 18px;
-  --fs-xl: 24px;
-  --fs-display: 42px;
+  --fs-base: 14px;
+  --fs-lg: 17px;
+  --fs-xl: 22px;
+  --fs-display: 40px;
 
-  /* Line heights pair with fs-*. */
   --lh-tight: 1.15;
   --lh-normal: 1.45;
   --lh-relaxed: 1.65;
 
-  /* Surfaces: ambient widget chrome (surface-1) vs floating overlays (surface-2).
-     Widget boards read as solid frosted glass; modals/tooltips read as the
-     airier glass originally applied everywhere. */
-  --astro-surface-1: rgba(18, 24, 34, 0.72);
-  --astro-surface-2: rgba(18, 24, 34, 0.45);
-  --astro-surface-blur-1: 14px;
-  --astro-surface-blur-2: 26px;
+  /* Glass surfaces for dashboard widgets & floating overlays */
+  --astro-surface-1: rgba(13, 19, 31, 0.66);
+  --astro-surface-2: rgba(13, 19, 31, 0.84);
+  --astro-surface-blur-1: 20px;
+  --astro-surface-blur-2: 28px;
+
+  /* Admin console opaque modern surfaces */
+  --astro-admin-bg: #080c14;
+  --astro-admin-sider: #0c1220;
+  --astro-admin-card: #111827;
+  --astro-admin-card-hover: #172033;
+  --astro-admin-border: rgba(148, 163, 184, 0.14);
 
   /* Accent roles */
   --astro-accent-brand: var(--astro-accent);
   --astro-accent-interactive: var(--astro-accent);
   --astro-accent-selection: var(--astro-accent);
+  --astro-on-accent-text: #061018;
 
-  /* Foreground used on top of accent backgrounds (primary CTA text). */
-  --astro-on-accent-text: #0b121a;
-
-  /* Elevation: stacked from quiet (level-0 outline) to loud (level-3 modal).
-     Inner highlight encodes the physical feel of glass catching light. */
-  --elev-0:
-    0 0 0 1px var(--astro-glass-border);
+  /* Elevation shadows */
+  --elev-0: 0 0 0 1px var(--astro-glass-border);
   --elev-1:
-    0 1px 0 var(--astro-glass-highlight) inset,
-    0 2px 8px -4px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 var(--astro-glass-highlight),
+    0 4px 16px -4px rgba(0, 0, 0, 0.42);
   --elev-2:
-    0 1px 0 var(--astro-glass-highlight) inset,
-    0 10px 28px -12px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 var(--astro-glass-highlight),
+    0 12px 32px -10px rgba(0, 0, 0, 0.56);
   --elev-3:
-    0 1px 0 var(--astro-glass-highlight) inset,
-    0 24px 60px -20px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 var(--astro-glass-highlight),
+    0 24px 64px -16px rgba(0, 0, 0, 0.68);
 }
 
 :root[data-theme='light'] {
-  --astro-surface-1: rgba(255, 255, 255, 0.82);
-  --astro-surface-2: rgba(255, 255, 255, 0.62);
+  color-scheme: light;
+
+  --astro-surface-1: rgba(255, 255, 255, 0.78);
+  --astro-surface-2: rgba(255, 255, 255, 0.9);
+
+  --astro-admin-bg: #f4f6fa;
+  --astro-admin-sider: #ffffff;
+  --astro-admin-card: #ffffff;
+  --astro-admin-card-hover: #f8fafc;
+  --astro-admin-border: rgba(15, 23, 42, 0.09);
 
   --astro-accent-brand: var(--astro-accent);
   --astro-accent-interactive: var(--astro-accent);
   --astro-accent-selection: var(--astro-accent);
-  --astro-on-accent-text: #f8fafc;
+  --astro-on-accent-text: #ffffff;
 
   --elev-1:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 2px 6px -3px rgba(15, 23, 42, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 14px -4px rgba(15, 23, 42, 0.09);
   --elev-2:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 10px 24px -12px rgba(15, 23, 42, 0.15);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 28px -10px rgba(15, 23, 42, 0.16);
   --elev-3:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 24px 48px -20px rgba(15, 23, 42, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 24px 52px -16px rgba(15, 23, 42, 0.24);
 }
 
-/* Ghost variant: no chrome. Use on decorative widgets (dividers, text labels,
-   clock, weather) so the canvas breathes instead of looking like a slide deck
-   of floating panels. */
 .astro-glass--ghost {
   background: transparent !important;
   backdrop-filter: none !important;
@@ -100,16 +97,14 @@
   box-shadow: none !important;
 }
 
-/* Two glass layers — widget board (default) and overlay. Applied via modifiers
-   so existing `.astro-glass` callsites behave unchanged unless opted in. */
 .astro-glass--surface-1 {
   background: var(--astro-surface-1);
-  backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(160%);
+  backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(170%);
 }
 
 .astro-glass--surface-2 {
   background: var(--astro-surface-2);
-  backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(180%);
+  backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(185%);
+  -webkit-backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(185%);
 }

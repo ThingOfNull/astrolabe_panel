@@ -11,7 +11,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
+	"time"
 )
 
 // MaxIconBytes bounds icon uploads.
@@ -87,6 +89,40 @@ func (u *Uploader) Save(originalName string, data []byte) (string, error) {
 // SaveWallpaper stores large blobs.
 func (u *Uploader) SaveWallpaper(originalName string, data []byte) (string, error) {
 	return u.SaveLimited(originalName, data, MaxWallpaperBytes)
+}
+
+// FileMeta describes one uploaded file on disk.
+type FileMeta struct {
+	Name    string    `json:"name"`
+	Size    int64     `json:"size"`
+	ModTime time.Time `json:"mod_time"`
+}
+
+// ListDetailed returns uploaded files with size and modified timestamp, newest first.
+func (u *Uploader) ListDetailed() ([]FileMeta, error) {
+	entries, err := os.ReadDir(u.dir)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]FileMeta, 0, len(entries))
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		out = append(out, FileMeta{
+			Name:    e.Name(),
+			Size:    info.Size(),
+			ModTime: info.ModTime().UTC(),
+		})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].ModTime.After(out[j].ModTime)
+	})
+	return out, nil
 }
 
 // List enumerates filenames.

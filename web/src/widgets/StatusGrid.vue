@@ -11,9 +11,7 @@ interface StatusGridConfig {
   cell_min_px?: number;
 }
 
-const props = defineProps<{
-  widget: Widget;
-}>();
+const props = defineProps<{ widget: Widget }>();
 
 const { t } = useI18n();
 const metricStore = useMetricStore();
@@ -27,16 +25,31 @@ const items = computed<EntityListItem[]>(() => {
 
 const errorMsg = computed(() => metricStore.errorOf(props.widget.id));
 
-function statusClass(s: EntityListItem['status']): string {
+const okCount = computed(() => items.value.filter((i) => i.status === 'ok').length);
+
+function dotColor(s: EntityListItem['status']): string {
   switch (s) {
     case 'ok':
-      return 'bg-[var(--astro-status-ok)]/80 border-[var(--astro-status-ok)]';
+      return 'var(--astro-status-ok)';
     case 'warn':
-      return 'bg-amber-400/80 border-amber-300';
+      return 'var(--astro-status-warn, #fbbf24)';
     case 'down':
-      return 'bg-[var(--astro-status-err)]/80 border-[var(--astro-status-err)]';
+      return 'var(--astro-status-err)';
     default:
-      return 'bg-[var(--astro-status-unknown)]/60 border-[var(--astro-status-unknown)]';
+      return 'var(--astro-status-unknown)';
+  }
+}
+
+function cellClass(s: EntityListItem['status']): string {
+  switch (s) {
+    case 'ok':
+      return 'border-emerald-400/25 bg-emerald-500/10 hover:bg-emerald-500/15';
+    case 'warn':
+      return 'border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/15';
+    case 'down':
+      return 'border-rose-400/30 bg-rose-500/12 hover:bg-rose-500/20';
+    default:
+      return 'border-white/10 bg-white/[0.04]';
   }
 }
 
@@ -54,36 +67,48 @@ function tooltip(item: EntityListItem): string {
 </script>
 
 <template>
-  <div class="relative flex h-full w-full flex-col p-2">
-    <p
-      v-if="cfg.title"
-      class="mb-1 text-xs text-[color:var(--astro-text-secondary)]"
-    >
-      {{ cfg.title }}
-    </p>
+  <div class="relative flex h-full w-full flex-col p-3">
     <div
-      class="grid flex-1 gap-1.5 overflow-auto"
-      :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(${cfg.cell_min_px ?? 64}px, 1fr))` }"
+      v-if="cfg.title || items.length > 0"
+      class="mb-2 flex items-center justify-between gap-2"
+    >
+      <span class="truncate text-xs font-semibold tracking-wide text-[color:var(--astro-text-secondary)]">
+        {{ cfg.title || t('widget.default_title.grid') }}
+      </span>
+      <span
+        v-if="items.length > 0"
+        class="astro-mono-num shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-[color:var(--astro-text-secondary)]"
+      >
+        {{ okCount }}/{{ items.length }}
+      </span>
+    </div>
+    <div
+      class="grid flex-1 auto-rows-max gap-1.5 overflow-auto"
+      :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(${cfg.cell_min_px ?? 84}px, 1fr))` }"
     >
       <div
         v-for="item in items"
         :key="item.id"
         :title="tooltip(item)"
-        class="flex h-10 items-center justify-center truncate rounded border px-2 text-[10px] font-mono text-white"
-        :class="statusClass(item.status)"
+        class="flex h-9 items-center gap-2 truncate rounded-lg border px-2.5 text-xs font-medium text-[color:var(--astro-text-primary)] transition"
+        :class="cellClass(item.status)"
       >
-        {{ item.label }}
+        <span
+          class="h-2 w-2 shrink-0 rounded-full"
+          :style="{ backgroundColor: dotColor(item.status), boxShadow: `0 0 6px ${dotColor(item.status)}` }"
+        />
+        <span class="astro-mono-num truncate text-[11px]">{{ item.label }}</span>
       </div>
       <p
         v-if="items.length === 0"
-        class="col-span-full text-center text-[10px] text-[color:var(--astro-text-secondary)]"
+        class="col-span-full py-4 text-center text-xs text-[color:var(--astro-text-secondary)]"
       >
         {{ t('statusgrid.empty') }}
       </p>
     </div>
     <div
       v-if="errorMsg"
-      class="absolute inset-x-2 bottom-1 truncate rounded bg-red-700/40 px-2 py-1 text-[10px] text-red-100"
+      class="absolute inset-x-3 bottom-2 truncate rounded-md border border-rose-500/30 bg-rose-950/75 px-2.5 py-1 text-[11px] text-rose-200"
       :title="errorMsg"
     >
       {{ errorMsg }}

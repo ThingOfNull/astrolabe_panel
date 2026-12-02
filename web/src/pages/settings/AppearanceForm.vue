@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NColorPicker, NFormItem, NRadioButton, NRadioGroup, NSlider } from 'naive-ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -14,17 +15,13 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: WidgetAppearance): void;
 }>();
 
-function emitFull(next: WidgetAppearance): void {
-  emit('update:modelValue', next);
-}
-
 function setVariant(variant: WidgetAppearance['variant']): void {
   const base: WidgetAppearance = { variant };
   if (variant === 'glass') {
     base.blur_px =
       props.modelValue.blur_px != null && props.modelValue.blur_px > 0
         ? Math.min(props.modelValue.blur_px, 64)
-        : 16;
+        : 18;
   }
   if (variant === 'solid') {
     base.solid_color =
@@ -32,24 +29,24 @@ function setVariant(variant: WidgetAppearance['variant']): void {
         ? props.modelValue.solid_color
         : 'rgba(15, 23, 42, 0.85)';
   }
-  emitFull(base);
+  emit('update:modelValue', base);
 }
 
 const blurPx = computed({
-  get: () => props.modelValue.blur_px ?? 16,
+  get: () => props.modelValue.blur_px ?? 18,
   set: (n: number) => {
-    emitFull({
+    emit('update:modelValue', {
       ...props.modelValue,
       variant: 'glass',
-      blur_px: Number.isFinite(n) ? Math.min(Math.max(n, 1), 64) : 16,
+      blur_px: Number.isFinite(n) ? Math.min(Math.max(n, 1), 64) : 18,
     });
   },
 });
 
 const solidColor = computed({
-  get: () => props.modelValue.solid_color ?? '',
+  get: () => props.modelValue.solid_color || 'rgba(15, 23, 42, 0.85)',
   set: (s: string) => {
-    emitFull({
+    emit('update:modelValue', {
       ...props.modelValue,
       variant: 'solid',
       solid_color: s,
@@ -59,64 +56,51 @@ const solidColor = computed({
 </script>
 
 <template>
-  <fieldset class="rounded-md border border-[color:var(--astro-glass-border)] p-3">
-    <legend class="px-1 text-xs text-[color:var(--astro-text-secondary)]">
+  <div class="space-y-3 rounded-xl border border-[color:var(--astro-admin-border)] p-4">
+    <div class="text-xs font-semibold uppercase tracking-wider text-[color:var(--astro-text-secondary)]">
       {{ t('appearance.legend') }}
-    </legend>
-    <label class="mb-3 block">
-      <span class="mb-1 block text-[11px] text-[color:var(--astro-text-secondary)]">{{
-        t('appearance.skin')
-      }}</span>
-      <select
-        class="w-full rounded-md border border-[color:var(--astro-glass-border)] bg-transparent px-3 py-2 text-sm"
+    </div>
+
+    <NFormItem
+      :label="t('appearance.skin')"
+      :show-feedback="false"
+    >
+      <NRadioGroup
         :value="modelValue.variant"
-        @change="
-          setVariant(($event.target as HTMLSelectElement).value as WidgetAppearance['variant'])
-        "
+        @update:value="(v) => setVariant(v as WidgetAppearance['variant'])"
       >
-        <option value="glass">
+        <NRadioButton value="glass">
           {{ t('appearance.glass') }}
-        </option>
-        <option value="solid">
+        </NRadioButton>
+        <NRadioButton value="solid">
           {{ t('appearance.solid') }}
-        </option>
-      </select>
-    </label>
-    <label
+        </NRadioButton>
+      </NRadioGroup>
+    </NFormItem>
+
+    <NFormItem
       v-if="modelValue.variant === 'glass'"
-      class="block"
+      :label="`${t('appearance.blurPx')} (${blurPx}px)`"
+      :show-feedback="false"
     >
-      <span class="mb-1 block text-[11px] text-[color:var(--astro-text-secondary)]">
-        {{ t('appearance.blurPx') }}
-      </span>
-      <input
-        v-model.number="blurPx"
-        type="number"
-        min="1"
-        max="64"
-        class="w-full rounded-md border border-[color:var(--astro-glass-border)] bg-transparent px-3 py-2 text-sm"
-      >
-    </label>
-    <label
+      <NSlider
+        v-model:value="blurPx"
+        :min="1"
+        :max="64"
+        :step="1"
+      />
+    </NFormItem>
+
+    <NFormItem
       v-if="modelValue.variant === 'solid'"
-      class="mt-2 block"
+      :label="t('appearance.solidColor')"
+      :show-feedback="false"
     >
-      <span class="mb-1 block text-[11px] text-[color:var(--astro-text-secondary)]">
-        {{ t('appearance.solidColor') }}
-      </span>
-      <div class="flex gap-2">
-        <input
-          v-model="solidColor"
-          type="color"
-          class="h-9 w-9 shrink-0 cursor-pointer rounded border border-[color:var(--astro-glass-border)] bg-transparent p-0"
-        >
-        <input
-          v-model="solidColor"
-          type="text"
-          :placeholder="t('appearance.solidPlaceholder')"
-          class="flex-1 rounded-md border border-[color:var(--astro-glass-border)] bg-transparent px-3 py-2 text-sm"
-        >
-      </div>
-    </label>
-  </fieldset>
+      <NColorPicker
+        v-model:value="solidColor"
+        :show-alpha="true"
+        :modes="['hex', 'rgb']"
+      />
+    </NFormItem>
+  </div>
 </template>

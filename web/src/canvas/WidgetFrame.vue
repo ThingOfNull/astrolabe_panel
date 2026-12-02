@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Widget chrome: drag/resize/select; optional glass or solid fill.
-// Full-bleed children can steal corner hits; edit mode uses pointer-events-none on inner slot.
+// WidgetFrame: edit-mode canvas frame with interact.js drag/resize,
+// scale-accurate resize math, double-click to edit, and crisp floating action bar.
 
+import { Icon } from '@iconify/vue';
 import interact from 'interactjs';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -9,8 +10,8 @@ import { useI18n } from 'vue-i18n';
 import type { WidgetAppearance } from '@/widgets/types';
 import { parseWidgetAppearance } from '@/widgets/widgetAppearance';
 
-import type { Rect, Widget } from './types';
 import { clampToCanvas, hasCollision, snap } from './geometry';
+import type { Rect, Widget } from './types';
 import { DESIGN_GRID_HEIGHT, DESIGN_GRID_WIDTH } from './types';
 
 const { t } = useI18n();
@@ -24,7 +25,6 @@ const props = withDefaults(
     others: Rect[];
     scale?: number;
     multiSelected?: boolean;
-    /** Omit to parse appearance from widget.config. */
     appearance?: WidgetAppearance | null;
   }>(),
   { scale: 1, multiSelected: false, appearance: null },
@@ -38,6 +38,7 @@ const emit = defineEmits<{
   ): void;
   (e: 'update', id: number, rect: Rect, opts: { commit: boolean }): void;
   (e: 'edit', id: number): void;
+  (e: 'duplicate', id: number): void;
   (e: 'delete', id: number): void;
   (e: 'multi-move', id: number, deltaPx: { dx: number; dy: number }): void;
   (e: 'multi-commit', id: number): void;
@@ -50,6 +51,11 @@ const resolvedAppearance = computed<WidgetAppearance>(() => {
   return parseWidgetAppearance(props.widget.config);
 });
 
+const invScale = computed(() => {
+  const s = props.scale && props.scale > 0 ? props.scale : 1;
+  return Math.min(3.2, Math.max(1, 1 / s));
+});
+
 const chromeStyle = computed((): Record<string, string> => {
   const ap = resolvedAppearance.value;
   if (ap.variant === 'solid' && ap.solid_color && ap.solid_color.trim() !== '') {
@@ -59,11 +65,11 @@ const chromeStyle = computed((): Record<string, string> => {
     } as Record<string, string>;
   }
   if (ap.variant === 'glass') {
-    const blur = ap.blur_px != null && ap.blur_px > 0 ? Math.min(ap.blur_px, 64) : 16;
+    const blur = Math.max(12, Math.min(64, ap.blur_px ?? 18));
     return {
-      background: 'var(--astro-glass-bg)',
-      backdropFilter: `blur(${blur}px) saturate(180%)`,
-      WebkitBackdropFilter: `blur(${blur}px) saturate(180%)`,
+      background: 'var(--astro-surface-1, var(--astro-glass-bg))',
+      backdropFilter: `blur(${blur}px) saturate(175%)`,
+      WebkitBackdropFilter: `blur(${blur}px) saturate(175%)`,
       border: '1px solid var(--astro-glass-border)',
     } as Record<string, string>;
   }
@@ -73,12 +79,12 @@ const chromeStyle = computed((): Record<string, string> => {
 const root = ref<HTMLElement | null>(null);
 const dragX = ref(0);
 const dragY = ref(0);
+const liveSize = ref<{ w: number; h: number } | null>(null);
 let interactable: ReturnType<typeof interact> | null = null;
 
 let lastBroadcastDx = 0;
 let lastBroadcastDy = 0;
 
-/** After group drag the click would clear multi-select; swallow one click. */
 let suppressNextSelectClickAfterGroupDrag = false;
 let suppressSelectClickTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -102,8 +108,6 @@ function setupInteract(): void {
       autoScroll: false,
       listeners: {
         start() {
-          // Dragging a selected item in a multi-selection: do not emit bare select
-          // or parent treats it as single-select and drops the rest.
           if (!(props.selected && props.multiSelected)) {
             emit('select', props.widget.id, { ctrl: false, shift: false, meta: false });
           }
@@ -156,14 +160,22 @@ function setupInteract(): void {
     })
     .resizable({
       edges: { left: true, right: true, top: true, bottom: true },
+      margin: 8,
       inertia: false,
       listeners: {
+        start() {
+          dragX.value = 0;
+          dragY.value = 0;
+          liveSize.value = { w: props.widget.w, h: props.widget.h };
+        },
         move(event) {
           if (!root.value) return;
-          // event.rect is layout box (corner resize changes both w and h).
-          const w = snap(Math.max(props.basePx, event.rect.width), props.basePx);
-          const h = snap(Math.max(props.basePx, event.rect.height), props.basePx);
           const s = props.scale > 0 ? props.scale : 1;
+          // FIX: interactjs event.rect is in viewport (scaled) pixels; divide by canvas scale!
+          const unscaledW = event.rect.width / s;
+          const unscaledH = event.rect.height / s;
+          const w = snap(Math.max(props.basePx * 2, unscaledW), props.basePx);
+          const h = snap(Math.max(props.basePx * 2, unscaledH), props.basePx);
           const deltaL = event.deltaRect.left / s;
           const deltaT = event.deltaRect.top / s;
           root.value.style.width = `${w}px`;
@@ -173,8 +185,13 @@ function setupInteract(): void {
           const snappedDx = snap(dragX.value, props.basePx);
           const snappedDy = snap(dragY.value, props.basePx);
           root.value.style.transform = `translate(${snappedDx}px, ${snappedDy}px)`;
+          liveSize.value = {
+            w: Math.round(w / props.basePx),
+            h: Math.round(h / props.basePx),
+          };
         },
         end() {
+          liveSize.value = null;
           commitResize();
         },
       },
@@ -200,12 +217,13 @@ function commitResize(): void {
   if (!root.value) return;
   const baseX = props.widget.x * props.basePx;
   const baseY = props.widget.y * props.basePx;
-  const w = Math.max(props.basePx, root.value.offsetWidth);
-  const h = Math.max(props.basePx, root.value.offsetHeight);
+  // offsetWidth / offsetHeight are unscaled CSS box dimensions.
+  const w = Math.max(props.basePx * 2, root.value.offsetWidth);
+  const h = Math.max(props.basePx * 2, root.value.offsetHeight);
   const snappedX = snap(baseX + dragX.value, props.basePx);
   const snappedY = snap(baseY + dragY.value, props.basePx);
-  const snappedW = Math.max(props.basePx, snap(w, props.basePx));
-  const snappedH = Math.max(props.basePx, snap(h, props.basePx));
+  const snappedW = Math.max(props.basePx * 2, snap(w, props.basePx));
+  const snappedH = Math.max(props.basePx * 2, snap(h, props.basePx));
   const desired: Rect = {
     x: snappedX / props.basePx,
     y: snappedY / props.basePx,
@@ -233,6 +251,14 @@ function finalizeRect(desired: Rect): void {
     root.value.style.width = '';
     root.value.style.height = '';
   }
+  if (
+    next.x === props.widget.x &&
+    next.y === props.widget.y &&
+    next.w === props.widget.w &&
+    next.h === props.widget.h
+  ) {
+    return;
+  }
   emit('update', props.widget.id, next, { commit: true });
 }
 
@@ -251,20 +277,7 @@ onBeforeUnmount(() => {
   }
 });
 
-watch(
-  () => props.mode,
-  () => setupInteract(),
-);
-
-watch(
-  () => props.scale,
-  () => setupInteract(),
-);
-
-watch(
-  () => props.basePx,
-  () => setupInteract(),
-);
+watch(() => [props.mode, props.scale, props.basePx], () => setupInteract());
 
 function onClick(e: MouseEvent): void {
   if (props.mode !== 'edit') return;
@@ -278,6 +291,11 @@ function onClick(e: MouseEvent): void {
   }
   emit('select', props.widget.id, { ctrl: e.ctrlKey, shift: e.shiftKey, meta: e.metaKey });
 }
+
+function onDblClick(): void {
+  if (props.mode !== 'edit') return;
+  emit('edit', props.widget.id);
+}
 </script>
 
 <template>
@@ -286,8 +304,6 @@ function onClick(e: MouseEvent): void {
     :class="[
       'widget-frame',
       'absolute',
-      'rounded-[inherit]',
-      'border-transparent',
       { 'cursor-move': mode === 'edit', 'wf-selected': selected },
     ]"
     :style="{
@@ -295,16 +311,14 @@ function onClick(e: MouseEvent): void {
       top: `${widget.y * basePx}px`,
       width: `${widget.w * basePx}px`,
       height: `${widget.h * basePx}px`,
-      zIndex: widget.z_index,
-      // Group-drag offset: Canvas writes --wf-dx/--wf-dy on selected followers
-      // and we translate by them. CSS-only path avoids the previous DOM
-      // querySelectorAll + el.style.transform side effect, which bypassed Vue
-      // reactivity and broke a11y / transitions.
+      zIndex: selected ? Math.max(20, widget.z_index + 10) : widget.z_index,
       transform: 'translate(var(--wf-dx, 0px), var(--wf-dy, 0px))',
+      '--wf-inv-scale': String(invScale),
       ...chromeStyle,
     }"
     :data-widget-id="widget.id"
     @click="onClick"
+    @dblclick.stop="onDblClick"
   >
     <div
       class="relative z-10 h-full min-h-0 min-w-0 overflow-hidden rounded-[inherit]"
@@ -312,25 +326,66 @@ function onClick(e: MouseEvent): void {
     >
       <slot />
     </div>
+
+    <!-- Counter-scaled floating studio action pill (stays crisp at any zoom level) -->
     <div
       v-if="mode === 'edit' && selected"
-      class="pointer-events-auto absolute right-2 top-2 z-20 flex gap-1"
+      class="pointer-events-auto absolute right-0 z-30 flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 bg-slate-900/95 px-1.5 py-1 shadow-xl backdrop-blur-md"
+      :style="{
+        bottom: `calc(100% + ${Math.round(8 * invScale)}px)`,
+        transform: `scale(${invScale})`,
+        transformOrigin: 'bottom right',
+      }"
     >
+      <span class="astro-mono-num mr-1 px-1 text-[10px] text-slate-400">
+        {{ liveSize ? `${liveSize.w}×${liveSize.h}` : `${widget.w}×${widget.h}` }}
+      </span>
       <button
         type="button"
-        class="rounded bg-black/40 px-2 py-1 text-xs transition-transform hover:scale-105 active:scale-95 hover:bg-black/60"
+        class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-100 transition hover:bg-sky-500/20 hover:text-sky-300"
+        :title="t('widget.edit')"
         @click.stop="emit('edit', widget.id)"
       >
-        {{ t('widget.edit') }}
+        <Icon
+          icon="mdi:pencil-outline"
+          width="13"
+          height="13"
+        />
+        <span>{{ t('widget.edit') }}</span>
       </button>
       <button
         type="button"
-        class="rounded bg-red-600/70 px-2 py-1 text-xs transition-transform hover:scale-105 active:scale-95 hover:bg-red-600/90"
+        class="inline-flex items-center justify-center rounded-md p-1 text-slate-300 transition hover:bg-white/10 hover:text-white"
+        :title="t('admin.duplicate')"
+        @click.stop="emit('duplicate', widget.id)"
+      >
+        <Icon
+          icon="mdi:content-copy"
+          width="13"
+          height="13"
+        />
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center justify-center rounded-md p-1 text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-200"
+        :title="t('widget.delete')"
         @click.stop="emit('delete', widget.id)"
       >
-        {{ t('widget.delete') }}
+        <Icon
+          icon="mdi:trash-can-outline"
+          width="13"
+          height="13"
+        />
       </button>
     </div>
+
+    <!-- Subtle corner resize handles when selected -->
+    <template v-if="mode === 'edit' && selected">
+      <span class="wf-handle wf-handle--tl" />
+      <span class="wf-handle wf-handle--tr" />
+      <span class="wf-handle wf-handle--bl" />
+      <span class="wf-handle wf-handle--br" />
+    </template>
   </div>
 </template>
 
@@ -338,13 +393,12 @@ function onClick(e: MouseEvent): void {
 .widget-frame {
   position: absolute;
   isolation: isolate;
-  transition: box-shadow 200ms ease;
+  transition: box-shadow 180ms ease;
   box-shadow:
-    inset 0 1px 0 var(--astro-glass-highlight),
-    var(--astro-glass-shadow),
+    var(--elev-1),
     var(--astro-glass-glow);
   will-change: transform;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .widget-frame::before {
@@ -355,69 +409,46 @@ function onClick(e: MouseEvent): void {
   pointer-events: none;
   z-index: 1;
   border-top: 1px solid var(--astro-glass-highlight);
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 -1px 0 0 rgba(0, 0, 0, 0.3) inset;
 }
 
-.widget-frame:hover {
-  box-shadow:
-    inset 0 1px 0 var(--astro-glass-highlight),
-    0 22px 54px -26px rgba(0, 0, 0, 0.64),
-    var(--astro-glass-glow);
-}
-
-/* Selection: inset ring so drag/resize does not look oversized vs outline. */
 .widget-frame.wf-selected {
   box-shadow:
-    inset 0 0 0 2px var(--astro-accent),
-    inset 0 1px 0 var(--astro-glass-highlight),
-    var(--astro-glass-shadow),
-    var(--astro-glass-glow);
+    0 0 0 calc(2px * var(--wf-inv-scale, 1)) var(--astro-accent),
+    0 12px 32px -12px rgba(0, 0, 0, 0.65);
 }
 
-.widget-frame.wf-selected:hover {
-  box-shadow:
-    inset 0 0 0 2px var(--astro-accent),
-    inset 0 1px 0 var(--astro-glass-highlight),
-    0 22px 54px -26px rgba(0, 0, 0, 0.64),
-    var(--astro-glass-glow);
+.wf-handle {
+  position: absolute;
+  z-index: 25;
+  width: calc(8px * var(--wf-inv-scale, 1));
+  height: calc(8px * var(--wf-inv-scale, 1));
+  border-radius: 9999px;
+  background: var(--astro-accent);
+  border: calc(1.5px * var(--wf-inv-scale, 1)) solid #0b1120;
+  pointer-events: none;
 }
 
-:root[data-theme='light'] .widget-frame::before {
-  border-top: 1px solid rgba(255, 255, 255, 0.7);
-  border-left: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 -1px 0 0 rgba(0, 0, 0, 0.06) inset;
+.wf-handle--tl {
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
 }
 
-:root[data-theme='light'] .widget-frame {
-  box-shadow:
-    inset 0 1px 0 var(--astro-glass-highlight),
-    var(--astro-glass-shadow),
-    var(--astro-glass-glow);
+.wf-handle--tr {
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
 }
 
-:root[data-theme='light'] .widget-frame.wf-selected {
-  box-shadow:
-    inset 0 0 0 2px var(--astro-accent),
-    inset 0 1px 0 var(--astro-glass-highlight),
-    var(--astro-glass-shadow),
-    var(--astro-glass-glow);
+.wf-handle--bl {
+  bottom: 0;
+  left: 0;
+  transform: translate(-50%, 50%);
 }
 
-:root[data-theme='light'] .widget-frame.wf-selected:hover {
-  box-shadow:
-    inset 0 0 0 2px var(--astro-accent),
-    inset 0 1px 0 var(--astro-glass-highlight),
-    0 22px 48px -28px rgba(15, 23, 42, 0.34),
-    var(--astro-glass-glow);
-}
-
-@media (max-width: 767px) {
-  .widget-frame {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    background: var(--astro-bg-base) !important;
-    border-color: var(--astro-glass-border);
-  }
+.wf-handle--br {
+  bottom: 0;
+  right: 0;
+  transform: translate(50%, 50%);
 }
 </style>

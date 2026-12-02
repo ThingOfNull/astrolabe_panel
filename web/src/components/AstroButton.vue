@@ -20,7 +20,7 @@ const props = withDefaults(
     loading?: boolean;
     title?: string;
   }>(),
-  { variant: 'secondary', size: 'md', type: 'button', disabled: false, loading: false },
+  { variant: 'secondary', size: 'md', type: 'button', disabled: false, loading: false, title: undefined },
 );
 
 defineEmits<{ click: [event: MouseEvent] }>();

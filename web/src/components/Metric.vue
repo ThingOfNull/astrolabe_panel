@@ -26,7 +26,7 @@ const props = withDefaults(
     /** Override color; defaults to primary text. */
     color?: string;
   }>(),
-  { thousands: true, size: 'lg' },
+  { unit: undefined, precision: undefined, thousands: true, size: 'lg', color: undefined },
 );
 
 const sizePx = computed<string>(() => {

@@ -3,7 +3,7 @@ package probe
 
 import (
 	"context"
-	"errors"
+	"crypto/tls"
 	"fmt"
 	"net"
 	"net/http"
@@ -27,8 +27,18 @@ const (
 
 // Result is one probe outcome; LatencyMs is -1 when unknown.
 type Result struct {
-	Status    string
-	LatencyMs int
+	Status     string `json:"status"`
+	LatencyMs  int    `json:"latency_ms"`
+	StatusCode int    `json:"status_code,omitempty"`
+	Error      string `json:"error,omitempty"`
+}
+
+// sharedTransport skips TLS certificate verification because homelab/NAS
+// intranet endpoints routinely serve self-signed HTTPS certificates.
+var sharedTransport = &http.Transport{
+	TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // intentional for intranet self-signed certs
+	MaxIdleConns:    32,
+	IdleConnTimeout: 30 * time.Second,
 }
 
 // Spec is the normalized probe intent.
@@ -60,6 +70,15 @@ func Probe(ctx context.Context, spec Spec) Result {
 	}
 }
 
+func isHTTPReachable(statusCode int) bool {
+	if statusCode >= 200 && statusCode < 400 {
+		return true
+	}
+	// Auth-protected intranet web UIs (e.g. Transmission, Portainer, routers)
+	// commonly answer 401/403 to unauthenticated probes while healthy.
+	return statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden
+}
+
 func probeHTTP(ctx context.Context, raw string, timeout time.Duration) Result {
 	if raw == "" {
 		return Result{Status: StatusUnknown, LatencyMs: -1}
@@ -69,7 +88,8 @@ func probeHTTP(ctx context.Context, raw string, timeout time.Duration) Result {
 		return Result{Status: StatusUnknown, LatencyMs: -1}
 	}
 	client := &http.Client{
-		Timeout: timeout,
+		Timeout:   timeout,
+		Transport: sharedTransport,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return http.ErrUseLastResponse
@@ -79,14 +99,26 @@ func probeHTTP(ctx context.Context, raw string, timeout time.Duration) Result {
 	}
 	start := time.Now()
 	resp, err := doHTTP(ctx, client, http.MethodHead, raw)
-	if err != nil || resp == nil || resp.StatusCode >= 400 || resp.StatusCode == http.StatusMethodNotAllowed {
+	if err != nil || resp == nil || !isHTTPReachable(resp.StatusCode) {
 		if resp != nil {
 			_ = resp.Body.Close()
+		}
+		// Skip redundant GET fallback if context already timed out or was cancelled.
+		if ctx.Err() != nil {
+			errStr := ctx.Err().Error()
+			if err != nil {
+				errStr = err.Error()
+			}
+			return Result{Status: StatusDown, LatencyMs: int(time.Since(start).Milliseconds()), Error: errStr}
 		}
 		// Fallback to GET; read first byte to confirm stream.
 		resp, err = doHTTP(ctx, client, http.MethodGet, raw)
 		if err != nil || resp == nil {
-			return Result{Status: StatusDown, LatencyMs: int(time.Since(start).Milliseconds())}
+			errStr := ""
+			if err != nil {
+				errStr = err.Error()
+			}
+			return Result{Status: StatusDown, LatencyMs: int(time.Since(start).Milliseconds()), Error: errStr}
 		}
 		defer resp.Body.Close()
 		// Read only one byte to save bandwidth once status is OK.
@@ -95,10 +127,23 @@ func probeHTTP(ctx context.Context, raw string, timeout time.Duration) Result {
 	} else {
 		_ = resp.Body.Close()
 	}
-	if resp == nil || resp.StatusCode >= 400 {
-		return Result{Status: StatusDown, LatencyMs: int(time.Since(start).Milliseconds())}
+	if resp == nil || !isHTTPReachable(resp.StatusCode) {
+		code := 0
+		if resp != nil {
+			code = resp.StatusCode
+		}
+		return Result{
+			Status:     StatusDown,
+			LatencyMs:  int(time.Since(start).Milliseconds()),
+			StatusCode: code,
+			Error:      fmt.Sprintf("HTTP %d", code),
+		}
 	}
-	return Result{Status: StatusOK, LatencyMs: int(time.Since(start).Milliseconds())}
+	return Result{
+		Status:     StatusOK,
+		LatencyMs:  int(time.Since(start).Milliseconds()),
+		StatusCode: resp.StatusCode,
+	}
 }
 
 func doHTTP(ctx context.Context, c *http.Client, method, raw string) (*http.Response, error) {
@@ -122,12 +167,7 @@ func probeTCP(ctx context.Context, hostPort string) Result {
 	conn, err := dialer.DialContext(ctx, "tcp", hostPort)
 	latency := int(time.Since(start).Milliseconds())
 	if err != nil {
-		// net.Error details are folded into StatusDown here.
-		var netErr net.Error
-		if errors.As(err, &netErr) && netErr.Timeout() {
-			return Result{Status: StatusDown, LatencyMs: latency}
-		}
-		return Result{Status: StatusDown, LatencyMs: latency}
+		return Result{Status: StatusDown, LatencyMs: latency, Error: err.Error()}
 	}
 	_ = conn.Close()
 	return Result{Status: StatusOK, LatencyMs: latency}
@@ -166,13 +206,22 @@ func SpecFromLinkConfig(cfg LinkProbeConfig, defaultTimeoutSec int) Spec {
 type LinkProbeConfig struct {
 	URL   string `json:"url"`
 	Probe struct {
-		Enabled     bool   `json:"enabled"`
+		Enabled     *bool  `json:"enabled"`
 		Type        string `json:"type"`
 		URL         string `json:"url"`
 		Host        string `json:"host"`
 		IntervalSec int    `json:"interval_sec"`
 		TimeoutSec  int    `json:"timeout_sec"`
 	} `json:"probe"`
+}
+
+// IsEnabled reports whether probing should run for this link.
+// Missing probe.enabled defaults to true for legacy configs; explicit false disables probing.
+func (c LinkProbeConfig) IsEnabled() bool {
+	if c.Probe.Enabled == nil {
+		return true
+	}
+	return *c.Probe.Enabled
 }
 
 // String formats Spec for logs.

@@ -36,9 +36,10 @@ export interface WidgetDeletedPayload {
 }
 
 export interface DataSourceChangedPayload {
-  id: number;
-  op: 'upsert' | 'delete';
+  id?: number;
+  op?: 'upsert' | 'delete';
   view?: unknown;
+  imported?: boolean;
 }
 
 export interface MetricSamplePayload {

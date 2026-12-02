@@ -114,6 +114,7 @@ export const useMetricStore = defineStore('metric', () => {
         const b = entry.binding;
         if (b.dataSourceId !== ev.data_source_id) continue;
         if (b.query.path !== ev.path) continue;
+        if (ev.shape && b.query.shape !== ev.shape) continue;
         if ((b.query.dim ?? '') !== (ev.dim ?? '') && (b.query.dim ?? '_') !== (ev.dim ?? '_')) continue;
         applySample(Number(idStr), ev.payload as DataPayload, ev.cached_at);
       }

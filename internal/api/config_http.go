@@ -11,19 +11,20 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"astrolabe/internal/core/datasource"
+	"astrolabe/internal/events"
 	"astrolabe/internal/store"
 )
 
 // maxConfigImportMultipart caps multipart body size (aligned with legacy 64 MiB WS limit).
 const maxConfigImportMultipart = int64(64 << 20)
 
-func registerConfigRoutes(r *gin.Engine, s *store.Store, mgr *datasource.Manager) {
+func registerConfigRoutes(r *gin.Engine, s *store.Store, mgr *datasource.Manager, hub *events.Hub) {
 	if r == nil || s == nil || mgr == nil {
 		return
 	}
 	g := r.Group("/api/config")
 	g.GET("/export", handleConfigExport(s))
-	g.POST("/import", handleConfigImport(s, mgr))
+	g.POST("/import", handleConfigImport(s, mgr, hub))
 }
 
 func handleConfigExport(s *store.Store) gin.HandlerFunc {
@@ -37,7 +38,7 @@ func handleConfigExport(s *store.Store) gin.HandlerFunc {
 	}
 }
 
-func handleConfigImport(s *store.Store, mgr *datasource.Manager) gin.HandlerFunc {
+func handleConfigImport(s *store.Store, mgr *datasource.Manager, hub *events.Hub) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxConfigImportMultipart)
 		fh, err := c.FormFile("file")
@@ -87,6 +88,12 @@ func handleConfigImport(s *store.Store, mgr *datasource.Manager) gin.HandlerFunc
 			return
 		}
 		mgr.Close()
+		if hub != nil {
+			if b, bErr := s.GetBoard(c.Request.Context(), store.DefaultBoardID); bErr == nil && b != nil {
+				hub.Broadcast(events.Event{Type: events.TypeBoardChanged, Payload: b})
+			}
+			hub.Broadcast(events.Event{Type: events.TypeDataSourceChanged, Payload: map[string]any{"imported": true}})
+		}
 		c.JSON(http.StatusOK, summary)
 	}
 }

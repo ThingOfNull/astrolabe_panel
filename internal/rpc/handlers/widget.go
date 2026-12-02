@@ -18,6 +18,7 @@ func RegisterWidget(reg *rpc.Registry, s *store.Store, hub *events.Hub) {
 	reg.Register("widget.create", widgetCreate(s, hub))
 	reg.Register("widget.update", widgetUpdate(s, hub))
 	reg.Register("widget.delete", widgetDelete(s, hub))
+	reg.Register("widget.batchDelete", widgetBatchDelete(s, hub))
 	reg.Register("widget.batchUpdate", widgetBatchUpdate(s, hub))
 }
 
@@ -113,6 +114,29 @@ func widgetDelete(s *store.Store, hub *events.Hub) rpc.HandlerFn {
 			hub.Broadcast(events.Event{Type: events.TypeWidgetDeleted, Payload: map[string]int64{"id": p.ID}})
 		}
 		return map[string]bool{"ok": true}, nil
+	}
+}
+
+type batchDeleteParams struct {
+	IDs []int64 `json:"ids"`
+}
+
+func widgetBatchDelete(s *store.Store, hub *events.Hub) rpc.HandlerFn {
+	return func(ctx context.Context, raw json.RawMessage) (any, error) {
+		var p batchDeleteParams
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return nil, rpc.NewError(rpc.CodeInvalidParams, err.Error(), nil)
+		}
+		deleted, err := s.BatchDeleteWidgets(ctx, p.IDs)
+		if err != nil {
+			return nil, mapStoreErr(err)
+		}
+		if hub != nil {
+			for _, id := range p.IDs {
+				hub.Broadcast(events.Event{Type: events.TypeWidgetDeleted, Payload: map[string]int64{"id": id}})
+			}
+		}
+		return map[string]any{"ok": true, "deleted": deleted}, nil
 	}
 }
 

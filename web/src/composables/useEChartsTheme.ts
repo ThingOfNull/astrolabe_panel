@@ -1,44 +1,51 @@
 /**
  * useEChartsTheme
  *
- * Reads the active theme's CSS variables into a memoized object that all
- * ECharts-backed widgets reuse. Previously every chart hardcoded '#888',
- * 'rgba(255,255,255,0.2)' and friends — under the light theme those values
- * collapsed into the background and made chart chrome invisible.
- *
- * Consumers:
- *   const theme = useEChartsTheme();
- *   // theme.value.textSecondary, theme.value.splitLine, etc.
- *
- * The ref re-evaluates when the global event 'astro:theme-changed' fires
- * (dispatched by useTheme.applyTheme() below).
+ * Reads the active theme's CSS variables into Canvas-2D-safe RGBA/hex colors
+ * (never emits `color-mix()` because ECharts CanvasRenderer cannot parse it
+ * reliably across engines).
  */
 
 import { onBeforeUnmount, readonly, ref } from 'vue';
 
 export interface EChartsThemeColors {
-  /** Primary on-surface text, used for chart titles. */
   textPrimary: string;
-  /** Secondary text used for axis labels / legends. */
   textSecondary: string;
-  /** Faint grid / split lines. */
   splitLine: string;
-  /** Low-opacity area fill base; chart may override with accent. */
+  trackBg: string;
   areaFill: string;
-  /** Brand accent for bars / active series. */
   accentBrand: string;
-  /** Interactive accent for highlights. */
   accentInteractive: string;
-  /** Status colors for thresholds. */
   statusOk: string;
   statusErr: string;
   statusUnknown: string;
-  /** Background for tooltip / data pill. */
   surface: string;
   border: string;
 }
 
 export const THEME_CHANGED_EVENT = 'astro:theme-changed';
+
+export function toCanvasRGBA(color: string, alpha: number): string {
+  const s = color.trim();
+  const short = /^#([0-9a-f]{3})$/i.exec(s);
+  if (short) {
+    const [r, g, b] = short[1].split('').map((c) => parseInt(c + c, 16));
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  const full = /^#([0-9a-f]{6})$/i.exec(s);
+  if (full) {
+    const raw = full[1];
+    const r = parseInt(raw.slice(0, 2), 16);
+    const g = parseInt(raw.slice(2, 4), 16);
+    const b = parseInt(raw.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(s);
+  if (rgb) {
+    return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${alpha})`;
+  }
+  return `rgba(148, 163, 184, ${alpha})`;
+}
 
 function readTheme(): EChartsThemeColors {
   if (typeof window === 'undefined') {
@@ -49,34 +56,39 @@ function readTheme(): EChartsThemeColors {
     const raw = style.getPropertyValue(name).trim();
     return raw || fb;
   };
+  const textSecondary = v('--astro-text-secondary', '#94a3b8');
+  const accent = v('--astro-accent', '#38bdf8');
+  const isLight = document.documentElement.dataset.theme === 'light';
   return {
-    textPrimary: v('--astro-text-primary', '#e8ecf3'),
-    textSecondary: v('--astro-text-secondary', '#8b97a8'),
-    splitLine: `color-mix(in srgb, ${v('--astro-text-secondary', '#8b97a8')} 22%, transparent)`,
-    areaFill: `color-mix(in srgb, ${v('--astro-accent', '#22d3ee')} 26%, transparent)`,
-    accentBrand: v('--astro-accent-brand', v('--astro-accent', '#22d3ee')),
-    accentInteractive: v('--astro-accent-interactive', v('--astro-accent', '#22d3ee')),
+    textPrimary: v('--astro-text-primary', '#f1f5f9'),
+    textSecondary,
+    splitLine: toCanvasRGBA(textSecondary, isLight ? 0.2 : 0.16),
+    trackBg: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.09)',
+    areaFill: toCanvasRGBA(accent, 0.22),
+    accentBrand: accent,
+    accentInteractive: accent,
     statusOk: v('--astro-status-ok', '#34d399'),
-    statusErr: v('--astro-status-err', '#f87171'),
+    statusErr: v('--astro-status-err', '#fb7185'),
     statusUnknown: v('--astro-status-unknown', '#94a3b8'),
-    surface: v('--astro-glass-bg', 'rgba(18,24,34,0.72)'),
-    border: v('--astro-glass-border', 'rgba(186,204,230,0.12)'),
+    surface: isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(15, 23, 38, 0.92)',
+    border: v('--astro-glass-border', 'rgba(255, 255, 255, 0.12)'),
   };
 }
 
 function fallback(): EChartsThemeColors {
   return {
-    textPrimary: '#e8ecf3',
-    textSecondary: '#8b97a8',
-    splitLine: 'rgba(139,151,168,0.22)',
-    areaFill: 'rgba(34,211,238,0.26)',
-    accentBrand: '#22d3ee',
-    accentInteractive: '#22d3ee',
+    textPrimary: '#f1f5f9',
+    textSecondary: '#94a3b8',
+    splitLine: 'rgba(148, 163, 184, 0.16)',
+    trackBg: 'rgba(255, 255, 255, 0.09)',
+    areaFill: 'rgba(56, 189, 248, 0.22)',
+    accentBrand: '#38bdf8',
+    accentInteractive: '#38bdf8',
     statusOk: '#34d399',
-    statusErr: '#f87171',
+    statusErr: '#fb7185',
     statusUnknown: '#94a3b8',
-    surface: 'rgba(18,24,34,0.72)',
-    border: 'rgba(186,204,230,0.12)',
+    surface: 'rgba(15, 23, 38, 0.92)',
+    border: 'rgba(255, 255, 255, 0.12)',
   };
 }
 
@@ -91,15 +103,12 @@ if (typeof window !== 'undefined') {
 }
 
 export function useEChartsTheme() {
-  // Also refresh on mount of the consumer: tokens may have changed between
-  // module init and widget mount (async board.get).
   onBeforeUnmount(() => {
-    /* singleton listener stays alive; nothing to clean up here */
+    /* singleton listener stays alive */
   });
   return readonly(current);
 }
 
-/** Manually notify consumers; call this from applyTheme once tokens settle. */
 export function notifyThemeChanged(): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(THEME_CHANGED_EVENT));

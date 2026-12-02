@@ -47,4 +47,11 @@ describe('findFreeSpot', () => {
     const free = findFreeSpot({ x: 1, y: 0, w: 4, h: 2 }, others);
     expect(hasCollision(free, others)).toBe(false);
   });
+
+  it('expands vertically below design canvas when primary canvas is saturated', () => {
+    const fullCanvas = [{ x: 0, y: 0, w: 192, h: 108 }];
+    const free = findFreeSpot({ x: 15, y: 27, w: 36, h: 9 }, fullCanvas, 192, 108);
+    expect(hasCollision(free, fullCanvas)).toBe(false);
+    expect(free.y).toBeGreaterThanOrEqual(108);
+  });
 });

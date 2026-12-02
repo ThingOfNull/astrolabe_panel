@@ -20,6 +20,10 @@ export interface UploadedTint {
 export interface UploadedFileRef {
   name: string;
   url: string;
+  size?: number;
+  mod_time?: string;
+  in_use?: boolean;
+  used_by?: string[];
   tint?: UploadedTint;
 }
 

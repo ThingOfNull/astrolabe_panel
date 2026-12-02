@@ -68,6 +68,14 @@ export const useWidgetStore = defineStore('widgets', () => {
     removeLocal(id);
   }
 
+  async function batchRemove(ids: number[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const res = await getRpc().call<{ ok: boolean; deleted: number }>('widget.batchDelete', { ids });
+    const idSet = new Set(ids);
+    widgets.value = widgets.value.filter((w) => !idSet.has(w.id));
+    return res.deleted ?? ids.length;
+  }
+
   function upsertLocal(w: Widget): void {
     const idx = widgets.value.findIndex((x) => x.id === w.id);
     if (idx >= 0) {
@@ -99,10 +107,14 @@ export const useWidgetStore = defineStore('widgets', () => {
     const offDeleted = ev.on('widget.deleted', (payload) => {
       if (payload && typeof payload.id === 'number') removeLocal(payload.id);
     });
+    const offImported = ev.on('datasource.changed', (payload) => {
+      if (payload?.imported) void fetchAll();
+    });
     return () => {
       offCreated();
       offChanged();
       offDeleted();
+      offImported();
     };
   }
 
@@ -116,6 +128,7 @@ export const useWidgetStore = defineStore('widgets', () => {
     move,
     moveMany,
     remove,
+    batchRemove,
     subscribeEvents,
   };
 });

@@ -1,15 +1,16 @@
 <script setup lang="ts">
-// Icon picker: ICONIFY search, REMOTE URL, INTERNAL multipart /api/upload.
-
-import { computed, ref, watch } from 'vue';
+import { Icon } from '@iconify/vue';
+import { NButton, NEmpty, NInput, NPopconfirm, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import ThemedFileTrigger from '@/components/ThemedFileTrigger.vue';
-import { httpDeleteUpload, httpListUploads, httpUpload } from '@/api/httpUpload';
+import { httpDeleteUpload, httpListUploads, httpUpload, type UploadedFileRef } from '@/api/httpUpload';
 import { getRpc } from '@/api/jsonrpc';
 import { formatRpcError } from '@/lib/rpcError';
+import WidgetIcon from '@/widgets/WidgetIcon.vue';
 
 const { t } = useI18n();
+const message = useMessage();
 
 interface Props {
   modelValue: { icon_type: 'ICONIFY' | 'REMOTE' | 'INTERNAL'; icon_value: string };
@@ -21,7 +22,8 @@ const emit = defineEmits<{
 
 const tab = computed({
   get: () => props.modelValue.icon_type,
-  set: (v) => emit('update:modelValue', { icon_type: v, icon_value: props.modelValue.icon_value }),
+  set: (v) =>
+    emit('update:modelValue', { icon_type: v, icon_value: props.modelValue.icon_value }),
 });
 
 const value = computed({
@@ -33,12 +35,31 @@ const value = computed({
 // ---- ICONIFY search ----
 const query = ref('');
 const searching = ref(false);
-const searchError = ref<string | null>(null);
 const searchResults = ref<string[]>([]);
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
+const POPULAR_ICONS = [
+  'mdi:nas',
+  'mdi:server-network',
+  'mdi:router-wireless',
+  'mdi:docker',
+  'mdi:home-assistant',
+  'mdi:harddisk',
+  'mdi:cloud-outline',
+  'mdi:shield-lock-outline',
+  'simple-icons:qbittorrent',
+  'simple-icons:transmission',
+  'simple-icons:jellyfin',
+  'simple-icons:portainer',
+  'simple-icons:syncthing',
+  'simple-icons:truenas',
+  'simple-icons:netdata',
+  'simple-icons:grafana',
+  'simple-icons:prometheus',
+  'simple-icons:nextcloud',
+];
+
 async function runSearch(): Promise<void> {
-  searchError.value = null;
   if (query.value.trim().length < 2) {
     searchResults.value = [];
     return;
@@ -51,7 +72,7 @@ async function runSearch(): Promise<void> {
     });
     searchResults.value = r.icons ?? [];
   } catch (err) {
-    searchError.value = formatRpcError(err, t);
+    message.error(formatRpcError(err, t));
   } finally {
     searching.value = false;
   }
@@ -59,21 +80,31 @@ async function runSearch(): Promise<void> {
 
 watch(query, () => {
   if (searchTimer) clearTimeout(searchTimer);
-  searchTimer = setTimeout(runSearch, 250);
+  searchTimer = setTimeout(() => void runSearch(), 280);
 });
 
+onBeforeUnmount(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
+});
+
+const visibleIcons = computed(() =>
+  query.value.trim().length >= 2 ? searchResults.value : POPULAR_ICONS,
+);
+
 // ---- INTERNAL uploads ----
-const uploads = ref<{ name: string; url: string }[]>([]);
-const uploadError = ref<string | null>(null);
+const uploads = ref<UploadedFileRef[]>([]);
 const uploading = ref(false);
+const fileInputRef = ref<HTMLInputElement | null>(null);
 
 async function refreshUploads(): Promise<void> {
-  uploadError.value = null;
   try {
     const r = await httpListUploads();
     uploads.value = r.items ?? [];
   } catch (err) {
-    uploadError.value = formatRpcError(err, t);
+    message.error(formatRpcError(err, t));
   }
 }
 
@@ -81,7 +112,6 @@ async function onUploadFile(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  uploadError.value = null;
   uploading.value = true;
   try {
     if (file.size > 1 << 20) {
@@ -90,8 +120,9 @@ async function onUploadFile(event: Event): Promise<void> {
     const r = await httpUpload('icon', file);
     await refreshUploads();
     value.value = r.name;
+    message.success(t('admin.saveSuccess'));
   } catch (err) {
-    uploadError.value = formatRpcError(err, t);
+    message.error(formatRpcError(err, t));
   } finally {
     uploading.value = false;
     input.value = '';
@@ -99,22 +130,22 @@ async function onUploadFile(event: Event): Promise<void> {
 }
 
 async function onDeleteUpload(name: string): Promise<void> {
-  uploadError.value = null;
   try {
     await httpDeleteUpload(name);
     await refreshUploads();
     if (value.value === name || value.value.endsWith('/' + name)) {
       value.value = '';
     }
+    message.success(t('admin.deleteSuccess'));
   } catch (err) {
-    uploadError.value = formatRpcError(err, t);
+    message.error(formatRpcError(err, t));
   }
 }
 
 watch(
   () => tab.value,
-  (t) => {
-    if (t === 'INTERNAL' && uploads.value.length === 0) {
+  (tVal) => {
+    if (tVal === 'INTERNAL' && uploads.value.length === 0) {
       void refreshUploads();
     }
   },
@@ -123,164 +154,195 @@ watch(
 </script>
 
 <template>
-  <div class="space-y-3 text-sm">
-    <div class="flex gap-1 rounded border border-[color:var(--astro-glass-border)] p-1">
-      <button
-        type="button"
-        class="flex-1 rounded px-2 py-1 text-xs"
-        :class="tab === 'ICONIFY' ? 'bg-[color:var(--astro-accent)] text-black' : ''"
-        @click="tab = 'ICONIFY'"
-      >
-        {{ t('iconPicker.tabIconify') }}
-      </button>
-      <button
-        type="button"
-        class="flex-1 rounded px-2 py-1 text-xs"
-        :class="tab === 'INTERNAL' ? 'bg-[color:var(--astro-accent)] text-black' : ''"
-        @click="tab = 'INTERNAL'"
-      >
-        {{ t('iconPicker.tabInternal') }}
-      </button>
-      <button
-        type="button"
-        class="flex-1 rounded px-2 py-1 text-xs"
-        :class="tab === 'REMOTE' ? 'bg-[color:var(--astro-accent)] text-black' : ''"
-        @click="tab = 'REMOTE'"
-      >
-        {{ t('iconPicker.tabRemote') }}
-      </button>
-    </div>
-
-    <!-- Current value -->
-    <label class="block">
-      <span class="mb-1 block text-xs text-[color:var(--astro-text-secondary)]">{{ t('iconPicker.currentIcon') }}</span>
-      <input
-        v-model="value"
-        type="text"
-        :placeholder="tab === 'ICONIFY' ? t('iconPicker.placeholderIconify') : tab === 'INTERNAL' ? t('iconPicker.placeholderInternal') : t('iconPicker.placeholderRemote')"
-        class="w-full rounded-md border border-[color:var(--astro-glass-border)] bg-transparent px-3 py-2 font-mono text-xs"
-      >
-    </label>
-
-    <!-- ICONIFY search -->
-    <div
-      v-if="tab === 'ICONIFY'"
-      class="space-y-2"
-    >
-      <input
-        v-model="query"
-        type="text"
-        :placeholder="t('iconPicker.searchPlaceholder')"
-        class="w-full rounded-md border border-[color:var(--astro-glass-border)] bg-transparent px-3 py-2"
-      >
-      <p
-        v-if="searching"
-        class="text-xs text-[color:var(--astro-text-secondary)]"
-      >
-        {{ t('iconPicker.searching') }}
-      </p>
-      <p
-        v-if="searchError"
-        class="text-xs text-red-300"
-      >
-        {{ searchError }}
-      </p>
-      <div
-        v-if="searchResults.length"
-        class="grid max-h-56 grid-cols-6 gap-2 overflow-y-auto rounded border border-[color:var(--astro-glass-border)] p-2"
-      >
-        <button
-          v-for="icon in searchResults"
-          :key="icon"
-          type="button"
-          class="flex h-12 flex-col items-center justify-center rounded border border-transparent text-[10px] hover:border-[color:var(--astro-accent)]"
-          :class="{ 'border-[color:var(--astro-accent)]': value === icon }"
-          :title="icon"
-          @click="value = icon"
-        >
-          <img
-            :src="`https://api.iconify.design/${icon}.svg?color=%23ffffff`"
-            class="h-6 w-6"
-            :alt="icon"
-          >
-          <span class="mt-0.5 max-w-full truncate">{{ icon.split(':')[1] }}</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- INTERNAL uploads -->
-    <div
-      v-if="tab === 'INTERNAL'"
-      class="space-y-2"
-    >
-      <div class="flex items-center gap-2">
-        <ThemedFileTrigger
-          :label="t('iconPicker.pickUpload')"
-          accept="image/svg+xml,image/png,image/jpeg,image/webp,image/gif"
-          :disabled="uploading"
-          @change="onUploadFile"
+  <div class="space-y-3 rounded-xl border border-[color:var(--astro-admin-border)] p-4">
+    <!-- Live icon preview + direct value input -->
+    <div class="flex items-center gap-3">
+      <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color:var(--astro-admin-border)] bg-white/[0.1]">
+        <WidgetIcon
+          :type="tab"
+          :value="value"
+          size="28px"
         />
-        <p
-          v-if="uploading"
-          class="text-xs text-[color:var(--astro-text-secondary)]"
-        >
-          {{ t('iconPicker.uploading') }}
-        </p>
       </div>
-      <p class="text-[10px] text-[color:var(--astro-text-secondary)]">
-        {{ t('iconPicker.uploadHint') }}
-      </p>
-      <p
-        v-if="uploadError"
-        class="text-xs text-red-300"
-      >
-        {{ uploadError }}
-      </p>
-      <div
-        v-if="uploads.length"
-        class="grid max-h-56 grid-cols-6 gap-2 overflow-y-auto rounded border border-[color:var(--astro-glass-border)] p-2"
-      >
-        <div
-          v-for="item in uploads"
-          :key="item.name"
-          class="group relative flex h-14 flex-col items-center justify-center rounded border"
-          :class="value === item.name ? 'border-[color:var(--astro-accent)]' : 'border-transparent hover:border-[color:var(--astro-glass-border)]'"
-        >
-          <button
-            type="button"
-            class="flex h-full w-full flex-col items-center justify-center"
-            :title="item.name"
-            @click="value = item.name"
-          >
-            <img
-              :src="item.url"
-              class="h-6 w-6 object-contain"
-              :alt="item.name"
-            >
-            <span class="mt-0.5 max-w-full truncate text-[10px]">{{ item.name.slice(0, 8) }}</span>
-          </button>
-          <button
-            type="button"
-            class="absolute right-0.5 top-0.5 hidden rounded bg-red-700/70 px-1 text-[10px] text-white group-hover:block"
-            :title="t('iconPicker.delete')"
-            @click="onDeleteUpload(item.name)"
-          >
-            ✕
-          </button>
+      <div class="min-w-0 flex-1">
+        <div class="mb-1 text-xs text-[color:var(--astro-text-secondary)]">
+          {{ t('iconPicker.currentIcon') }}
         </div>
+        <NInput
+          v-model:value="value"
+          size="small"
+          :placeholder="
+            tab === 'ICONIFY'
+              ? t('iconPicker.placeholderIconify')
+              : tab === 'INTERNAL'
+                ? t('iconPicker.placeholderInternal')
+                : t('iconPicker.placeholderRemote')
+          "
+        />
       </div>
     </div>
 
-    <!-- REMOTE preview -->
-    <div
-      v-if="tab === 'REMOTE' && value"
-      class="flex h-14 w-14 items-center justify-center rounded border border-[color:var(--astro-glass-border)]"
+    <NTabs
+      v-model:value="tab"
+      type="segment"
+      size="small"
     >
-      <img
-        :src="value"
-        class="h-10 w-10 object-contain"
-        :alt="t('iconPicker.preview')"
+      <NTabPane
+        name="ICONIFY"
+        :tab="t('iconPicker.tabIconify')"
       >
-    </div>
+        <div class="space-y-2.5 pt-2">
+          <NInput
+            v-model:value="query"
+            size="small"
+            clearable
+            :placeholder="t('iconPicker.searchPlaceholder')"
+          >
+            <template #prefix>
+              <Icon
+                icon="mdi:magnify"
+                width="15"
+                height="15"
+              />
+            </template>
+          </NInput>
+
+          <NSpin :show="searching">
+            <div
+              v-if="visibleIcons.length > 0"
+              class="grid max-h-52 grid-cols-6 gap-1.5 overflow-y-auto rounded-lg border border-[color:var(--astro-admin-border)] p-2"
+            >
+              <button
+                v-for="ic in visibleIcons"
+                :key="ic"
+                type="button"
+                class="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border px-1 transition hover:border-sky-400/50 hover:bg-sky-500/10"
+                :class="
+                  value === ic
+                    ? 'border-sky-400 bg-sky-500/15 text-sky-300'
+                    : 'border-transparent text-[color:var(--astro-text-primary)]'
+                "
+                :title="ic"
+                @click="value = ic"
+              >
+                <Icon
+                  :icon="ic"
+                  width="22"
+                  height="22"
+                />
+                <span class="max-w-full truncate text-[10px] text-[color:var(--astro-text-secondary)]">
+                  {{ ic.split(':')[1] || ic }}
+                </span>
+              </button>
+            </div>
+            <NEmpty
+              v-else
+              size="small"
+              :description="t('home.commandEmpty')"
+              class="py-4"
+            />
+          </NSpin>
+        </div>
+      </NTabPane>
+
+      <NTabPane
+        name="INTERNAL"
+        :tab="t('iconPicker.tabInternal')"
+      >
+        <div class="space-y-2.5 pt-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-[color:var(--astro-text-secondary)]">
+              {{ t('iconPicker.uploadHint') }}
+            </span>
+            <NButton
+              size="small"
+              type="primary"
+              secondary
+              :loading="uploading"
+              @click="fileInputRef?.click()"
+            >
+              <template #icon>
+                <Icon
+                  icon="mdi:upload"
+                  width="15"
+                  height="15"
+                />
+              </template>
+              {{ t('iconPicker.pickUpload') }}
+            </NButton>
+            <input
+              ref="fileInputRef"
+              type="file"
+              class="hidden"
+              accept="image/svg+xml,image/png,image/jpeg,image/webp,image/gif"
+              @change="onUploadFile"
+            >
+          </div>
+
+          <div
+            v-if="uploads.length > 0"
+            class="grid max-h-52 grid-cols-5 gap-2 overflow-y-auto rounded-lg border border-[color:var(--astro-admin-border)] p-2"
+          >
+            <div
+              v-for="item in uploads"
+              :key="item.name"
+              class="group relative flex h-16 flex-col items-center justify-center rounded-lg border p-1 transition"
+              :class="
+                value === item.name || value === item.url
+                  ? 'border-sky-400 bg-sky-500/15'
+                  : 'border-transparent hover:border-[color:var(--astro-admin-border)] hover:bg-white/[0.04]'
+              "
+            >
+              <button
+                type="button"
+                class="flex h-full w-full flex-col items-center justify-center gap-1"
+                :title="item.name"
+                @click="value = item.name"
+              >
+                <img
+                  :src="item.url"
+                  class="h-7 w-7 object-contain"
+                  :alt="item.name"
+                >
+                <span class="astro-mono-num max-w-full truncate text-[10px] text-[color:var(--astro-text-secondary)]">
+                  {{ item.name.slice(0, 8) }}
+                </span>
+              </button>
+              <NPopconfirm @positive-click="onDeleteUpload(item.name)">
+                <template #trigger>
+                  <button
+                    type="button"
+                    class="absolute right-0.5 top-0.5 hidden rounded bg-rose-600/90 p-0.5 text-white group-hover:block"
+                    :title="t('iconPicker.delete')"
+                  >
+                    <Icon
+                      icon="mdi:close"
+                      width="11"
+                      height="11"
+                    />
+                  </button>
+                </template>
+                {{ t('admin.assets.deleteUnusedConfirm') }}
+              </NPopconfirm>
+            </div>
+          </div>
+          <NEmpty
+            v-else
+            size="small"
+            :description="t('admin.assets.empty')"
+            class="py-4"
+          />
+        </div>
+      </NTabPane>
+
+      <NTabPane
+        name="REMOTE"
+        :tab="t('iconPicker.tabRemote')"
+      >
+        <div class="pt-2 text-xs text-[color:var(--astro-text-secondary)]">
+          {{ t('iconPicker.placeholderRemote') }}
+        </div>
+      </NTabPane>
+    </NTabs>
   </div>
 </template>

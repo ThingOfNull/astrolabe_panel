@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { NInput, NTag, NTree, type TreeOption } from 'naive-ui';
+import { computed, h, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import type { MetricNode, Shape } from '@/api/types';
 
 const props = defineProps<{
   nodes: MetricNode[];
-  /** When set, dim leaves that do not support this shape. */
+  /** When set, only leaf nodes producing this shape are selectable. */
   filterShape?: Shape;
   selectedPath?: string;
 }>();
@@ -14,84 +16,103 @@ const emit = defineEmits<{
   (e: 'select', payload: { node: MetricNode; shape: Shape }): void;
 }>();
 
-const expanded = ref<Record<string, boolean>>({});
+const { t } = useI18n();
+const pattern = ref('');
 
-function toggle(path: string): void {
-  expanded.value = { ...expanded.value, [path]: !expanded.value[path] };
+const nodeByPath = computed(() => {
+  const map = new Map<string, MetricNode>();
+  const walk = (list: MetricNode[]) => {
+    for (const n of list) {
+      map.set(n.path, n);
+      if (n.children?.length) walk(n.children);
+    }
+  };
+  walk(props.nodes ?? []);
+  return map;
+});
+
+function shapeTagType(s: Shape): 'info' | 'success' | 'warning' | 'default' {
+  switch (s) {
+    case 'Scalar':
+      return 'info';
+    case 'TimeSeries':
+      return 'success';
+    case 'Categorical':
+      return 'warning';
+    default:
+      return 'default';
+  }
 }
 
-function isCompatible(node: MetricNode): boolean {
-  if (!props.filterShape) return true;
-  return node.shapes.includes(props.filterShape);
+function toTreeOptions(list: MetricNode[]): TreeOption[] {
+  return list.map((n) => {
+    const shapes = n.shapes ?? [];
+    const compatible = !props.filterShape || shapes.includes(props.filterShape);
+    const children = n.children?.length ? toTreeOptions(n.children) : undefined;
+    return {
+      key: n.path,
+      label: `${n.label || n.path} (${n.path})`,
+      disabled: n.leaf ? !compatible : false,
+      children,
+      suffix: n.leaf
+        ? () =>
+            h(
+              'div',
+              { class: 'flex items-center gap-1 ml-2' },
+              shapes.map((s) =>
+                h(
+                  NTag,
+                  {
+                    size: 'tiny',
+                    round: true,
+                    bordered: false,
+                    type: shapeTagType(s),
+                    style: props.filterShape && s !== props.filterShape ? 'opacity: 0.35' : '',
+                  },
+                  { default: () => s },
+                ),
+              ),
+            )
+        : undefined,
+    };
+  });
 }
 
-function pickShape(node: MetricNode): Shape | undefined {
-  if (props.filterShape && node.shapes.includes(props.filterShape)) return props.filterShape;
-  return node.shapes[0];
-}
+const treeData = computed<TreeOption[]>(() => toTreeOptions(props.nodes ?? []));
 
-const allExpanded = computed(() => expanded.value);
-
-function onLeafClick(node: MetricNode): void {
-  const shape = pickShape(node);
-  if (!shape) return;
-  emit('select', { node, shape });
+function onSelectedKeys(keys: Array<string | number>): void {
+  const key = keys[0];
+  if (key == null) return;
+  const node = nodeByPath.value.get(String(key));
+  if (!node || !node.leaf) return;
+  const shapes = node.shapes ?? [];
+  const chosen: Shape | undefined = props.filterShape
+    ? shapes.find((s) => s === props.filterShape)
+    : shapes[0];
+  if (!chosen) return;
+  emit('select', { node, shape: chosen });
 }
 </script>
 
 <template>
-  <ul class="space-y-1 text-sm">
-    <li
-      v-for="node in nodes"
-      :key="node.path"
-    >
-      <div
-        v-if="!node.leaf"
-        class="flex cursor-pointer items-center gap-1 rounded px-2 py-1 hover:bg-white/5"
-        @click="toggle(node.path)"
-      >
-        <span class="inline-block w-4 text-xs text-[color:var(--astro-text-secondary)]">
-          {{ allExpanded[node.path] ? '▾' : '▸' }}
-        </span>
-        <span>{{ node.label }}</span>
-        <span class="ml-auto font-mono text-[10px] text-[color:var(--astro-text-secondary)]">
-          {{ node.path }}
-        </span>
-      </div>
-      <div
-        v-else
-        class="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-white/5"
-        :class="{
-          'opacity-40 pointer-events-none': !isCompatible(node),
-          'bg-white/10': selectedPath === node.path,
-        }"
-        @click="onLeafClick(node)"
-      >
-        <span class="inline-block w-4" />
-        <span>{{ node.label }}</span>
-        <span class="ml-2 text-[10px] text-[color:var(--astro-text-secondary)]">
-          {{ node.shapes.join('/') }}{{ node.unit ? ' · ' + node.unit : '' }}
-        </span>
-        <span class="ml-auto font-mono text-[10px] text-[color:var(--astro-text-secondary)]">
-          {{ node.path }}
-        </span>
-      </div>
-      <div
-        v-if="!node.leaf && allExpanded[node.path]"
-        class="ml-4 border-l border-[color:var(--astro-glass-border)] pl-2"
-      >
-        <MetricTreeView
-          :nodes="node.children ?? []"
-          :filter-shape="filterShape"
-          :selected-path="selectedPath"
-          @select="(p) => emit('select', p)"
-        />
-      </div>
-    </li>
-  </ul>
+  <div class="space-y-2">
+    <NInput
+      v-model:value="pattern"
+      size="small"
+      clearable
+      :placeholder="t('admin.datasources.searchMetric')"
+    />
+    <div class="max-h-72 overflow-y-auto rounded-lg border border-[color:var(--astro-admin-border)] p-2">
+      <NTree
+        block-line
+        :data="treeData"
+        :pattern="pattern"
+        :selected-keys="selectedPath ? [selectedPath] : []"
+        :show-irrelevant-nodes="false"
+        default-expand-all
+        selectable
+        @update:selected-keys="onSelectedKeys"
+      />
+    </div>
+  </div>
 </template>
-
-<script lang="ts">
-// Vue needs explicit name for self-recursive SFC.
-export default { name: 'MetricTreeView' };
-</script>

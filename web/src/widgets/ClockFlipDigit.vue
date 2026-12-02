@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps<{
   /** Single digit 0-9 */
@@ -9,11 +9,25 @@ const props = defineProps<{
 }>();
 
 const safe = computed(() => (/^\d$/.test(props.digit) ? props.digit : '0'));
+const prevDigit = ref(safe.value);
+const flipping = ref(false);
+let flipTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(safe, (next, old) => {
+  if (next === old) return;
+  prevDigit.value = old;
+  flipping.value = true;
+  if (flipTimer) clearTimeout(flipTimer);
+  flipTimer = setTimeout(() => {
+    flipping.value = false;
+    prevDigit.value = next;
+  }, 240);
+});
 
 const boxStyle = computed((): Record<string, string> => {
-  const h = Math.max(12, props.heightPx);
-  const w = Math.round(h * 0.58);
-  const fs = Math.round(h * 0.52);
+  const h = Math.max(24, props.heightPx);
+  const w = Math.round(h * 0.64);
+  const fs = Math.round(h * 0.56);
   return {
     width: `${w}px`,
     height: `${h}px`,
@@ -24,44 +38,58 @@ const boxStyle = computed((): Record<string, string> => {
 
 <template>
   <div
-    class="clock-flip-digit rounded-md border border-[color:var(--astro-glass-border)] bg-gradient-to-b from-[color:var(--astro-glass-bg)] to-[color:var(--astro-bg-base)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+    class="clock-flip-digit relative overflow-hidden rounded-lg border border-white/15 shadow-md"
     :style="boxStyle"
   >
-    <div class="digit-3d relative h-full w-full overflow-hidden rounded-[inherit]">
-      <Transition
-        name="clock-flip"
-        mode="out-in"
-      >
-        <span
-          :key="safe"
-          class="flex h-full w-full items-center justify-center font-semibold tabular-nums leading-none text-[color:var(--astro-text-primary)]"
-        >
-          {{ safe }}
-        </span>
-      </Transition>
-    </div>
+    <!-- Static underlying digit prevents any blank frame during animation -->
+    <span
+      class="astro-mono-num absolute inset-0 flex items-center justify-center font-semibold leading-none text-[color:var(--astro-text-primary)]"
+    >
+      {{ safe }}
+    </span>
+    <!-- Smooth overlapping cross-slide for outgoing digit -->
+    <span
+      v-if="flipping"
+      class="clock-flip-outgoing astro-mono-num absolute inset-0 flex items-center justify-center font-semibold leading-none text-[color:var(--astro-text-primary)]"
+    >
+      {{ prevDigit }}
+    </span>
+    <!-- Center mechanical split-flap hinge line -->
+    <span
+      class="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-px -translate-y-1/2 bg-black/45 shadow-[0_1px_0_rgba(255,255,255,0.08)]"
+    />
   </div>
 </template>
 
 <style scoped>
-.digit-3d {
-  perspective: 3.2em;
+.clock-flip-digit {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.94) 50%, rgba(10, 15, 28, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 10px -2px rgba(0, 0, 0, 0.45);
 }
 
-.clock-flip-enter-active,
-.clock-flip-leave-active {
-  transition:
-    transform 0.38s cubic-bezier(0.34, 1.15, 0.64, 1),
-    opacity 0.28s ease;
+:root[data-theme='light'] .clock-flip-digit {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.98) 100%);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 8px -2px rgba(15, 23, 42, 0.12);
 }
 
-.clock-flip-enter-from {
-  transform: rotateX(-86deg) scale(0.92);
-  opacity: 0.25;
+.clock-flip-outgoing {
+  background: inherit;
+  animation: flipOut 230ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-.clock-flip-leave-to {
-  transform: rotateX(86deg) scale(0.92);
-  opacity: 0.15;
+@keyframes flipOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28%) scaleY(0.7);
+  }
 }
 </style>

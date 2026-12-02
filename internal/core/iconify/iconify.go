@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -34,8 +35,9 @@ type Proxy struct {
 	client   *http.Client
 	Log      *slog.Logger
 
-	mu     sync.Mutex
-	memHit map[string][]byte
+	mu      sync.Mutex
+	memHit  map[string][]byte
+	jsonHit map[string][]byte
 }
 
 // New builds a Proxy. Empty endpoint selects DefaultEndpoint.
@@ -50,7 +52,26 @@ func New(endpoint, cacheDir string, log *slog.Logger) *Proxy {
 		client:   &http.Client{Timeout: 10 * time.Second},
 		Log:      log,
 		memHit:   make(map[string][]byte, 64),
+		jsonHit:  make(map[string][]byte, 64),
 	}
+}
+
+// SetEndpoint updates the upstream Iconify mirror base URL at runtime.
+func (p *Proxy) SetEndpoint(endpoint string) {
+	ep := strings.TrimSpace(endpoint)
+	if ep == "" {
+		ep = DefaultEndpoint
+	}
+	ep = strings.TrimRight(ep, "/")
+	p.mu.Lock()
+	p.endpoint = ep
+	p.mu.Unlock()
+}
+
+func (p *Proxy) getEndpoint() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.endpoint
 }
 
 // SearchResult trims the upstream /search response to fields the UI needs.
@@ -69,7 +90,7 @@ func (p *Proxy) Search(ctx context.Context, query string, limit int) (*SearchRes
 	if limit <= 0 || limit > 999 {
 		limit = 64
 	}
-	u := fmt.Sprintf("%s/search?query=%s&limit=%d", p.endpoint, url.QueryEscape(q), limit)
+	u := fmt.Sprintf("%s/search?query=%s&limit=%d", p.getEndpoint(), url.QueryEscape(q), limit)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
@@ -143,7 +164,7 @@ func (p *Proxy) GetSVG(ctx context.Context, id string) ([]byte, error) {
 		}
 	}
 
-	u := fmt.Sprintf("%s/%s/%s.svg", p.endpoint, prefix, name)
+	u := fmt.Sprintf("%s/%s/%s.svg", p.getEndpoint(), prefix, name)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
@@ -221,6 +242,88 @@ func (p *Proxy) GetSVG(ctx context.Context, id string) ([]byte, error) {
 	}
 	p.mu.Lock()
 	p.memHit[id] = buf
+	p.mu.Unlock()
+	return buf, nil
+}
+
+var prefixPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+var iconNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-_]*$`)
+
+// GetIconSetJSON proxies Iconify's `/<prefix>.json?icons=a,b,c` API used by @iconify/vue.
+// Individual icon payloads are merged/cached in memory & disk so LAN clients load fast.
+func (p *Proxy) GetIconSetJSON(ctx context.Context, prefix string, iconsParam string) ([]byte, error) {
+	prefix = strings.ToLower(strings.TrimSpace(prefix))
+	if !prefixPattern.MatchString(prefix) {
+		return nil, fmt.Errorf("iconify: invalid prefix %q", prefix)
+	}
+	rawNames := strings.Split(iconsParam, ",")
+	names := make([]string, 0, len(rawNames))
+	seen := make(map[string]struct{}, len(rawNames))
+	for _, n := range rawNames {
+		n = strings.ToLower(strings.TrimSpace(n))
+		if n == "" || !iconNamePattern.MatchString(n) {
+			continue
+		}
+		if _, ok := seen[n]; ok {
+			continue
+		}
+		seen[n] = struct{}{}
+		names = append(names, n)
+	}
+	if len(names) == 0 {
+		return nil, errors.New("iconify: icons param required")
+	}
+	sort.Strings(names)
+	cacheKey := prefix + ":" + strings.Join(names, ",")
+	p.mu.Lock()
+	if buf, ok := p.jsonHit[cacheKey]; ok {
+		p.mu.Unlock()
+		return buf, nil
+	}
+	p.mu.Unlock()
+
+	if p.cacheDir != "" && len(names) <= 20 {
+		// Simple deterministic filename for small batches.
+		fp := filepath.Join(p.cacheDir, "_json", prefix, strings.Join(names, "_")+".json")
+		if len(fp) < 220 {
+			if buf, err := os.ReadFile(fp); err == nil && len(buf) > 0 {
+				p.mu.Lock()
+				p.jsonHit[cacheKey] = buf
+				p.mu.Unlock()
+				return buf, nil
+			}
+		}
+	}
+
+	u := fmt.Sprintf("%s/%s.json?icons=%s", p.getEndpoint(), prefix, url.QueryEscape(strings.Join(names, ",")))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return nil, fmt.Errorf("iconify: iconset %q status %d", prefix, resp.StatusCode)
+	}
+	buf, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(buf) {
+		return nil, errors.New("iconify: invalid json response")
+	}
+	if p.cacheDir != "" && len(names) <= 20 {
+		fp := filepath.Join(p.cacheDir, "_json", prefix, strings.Join(names, "_")+".json")
+		if len(fp) < 220 {
+			_ = os.MkdirAll(filepath.Dir(fp), 0o755)
+			_ = os.WriteFile(fp, buf, 0o644)
+		}
+	}
+	p.mu.Lock()
+	p.jsonHit[cacheKey] = buf
 	p.mu.Unlock()
 	return buf, nil
 }

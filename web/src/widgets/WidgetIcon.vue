@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps<{
   type: '' | 'INTERNAL' | 'REMOTE' | 'ICONIFY';
@@ -9,16 +9,27 @@ const props = defineProps<{
   fallback?: string;
 }>();
 
-const isIconify = computed(() => props.type === 'ICONIFY' && props.value);
-const isImage = computed(
-  () => (props.type === 'REMOTE' || props.type === 'INTERNAL') && props.value,
+const imgFailed = ref(false);
+watch(
+  () => [props.type, props.value],
+  () => {
+    imgFailed.value = false;
+  },
 );
 
-const dim = computed(() => props.size ?? '32px');
+const isIconify = computed(() => props.type === 'ICONIFY' && Boolean(props.value));
+const isImage = computed(
+  () => (props.type === 'REMOTE' || props.type === 'INTERNAL') && Boolean(props.value) && !imgFailed.value,
+);
+
+const dim = computed(() => props.size ?? '28px');
 
 const remoteSrc = computed(() => {
   if (props.type === 'INTERNAL') {
-    return `/uploads/${props.value}`;
+    const clean = props.value.startsWith('/uploads/')
+      ? props.value
+      : `/uploads/${props.value.replace(/^\/+/, '')}`;
+    return clean;
   }
   return props.value;
 });
@@ -26,7 +37,7 @@ const remoteSrc = computed(() => {
 
 <template>
   <span
-    class="inline-flex items-center justify-center"
+    class="inline-flex items-center justify-center overflow-hidden"
     :style="{ width: dim, height: dim }"
   >
     <Icon
@@ -39,8 +50,9 @@ const remoteSrc = computed(() => {
       v-else-if="isImage"
       :src="remoteSrc"
       :alt="value"
-      :style="{ width: dim, height: dim }"
+      class="h-full w-full object-contain"
       loading="lazy"
+      @error="imgFailed = true"
     >
     <Icon
       v-else

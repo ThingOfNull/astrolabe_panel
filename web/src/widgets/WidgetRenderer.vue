@@ -8,8 +8,8 @@ import { useMetricStore } from '@/stores/metric';
 import { useProbeStore } from '@/stores/probe';
 
 import AggregatedSearch from './AggregatedSearch.vue';
-import SmartLink from './SmartLink.vue';
 import { widgetComponents } from './registry';
+import SmartLink from './SmartLink.vue';
 import { ACCEPTED_SHAPES } from './types';
 
 const props = defineProps<{
@@ -23,24 +23,15 @@ const probeStore = useProbeStore();
 const metricStore = useMetricStore();
 
 const linkStatus = computed(() => probeStore.statusOf(props.widget.id));
+const linkProbe = computed(() => probeStore.itemOf(props.widget.id));
 
 const isDataWidget = computed(() => Boolean(ACCEPTED_SHAPES[props.widget.type]));
-
-// Dynamic dispatch: most widget renderers take exactly { widget }, so the
-// dispatcher resolves a component from the registry. SmartLink and the
-// aggregated search bar still need transport-specific props (status,
-// focus-key) so they keep their dedicated v-if branches above.
 const widgetComp = computed(() => widgetComponents[props.widget.type]);
 
 watch(
   () => {
     const w = props.widget;
-    return [
-      w.id,
-      w.type,
-      w.data_source_id,
-      JSON.stringify(w.metric_query ?? null),
-    ] as const;
+    return [w.id, w.type, w.data_source_id, JSON.stringify(w.metric_query ?? null)] as const;
   },
   () => {
     if (!isDataWidget.value) {
@@ -70,6 +61,7 @@ onBeforeUnmount(() => metricStore.unbind(props.widget.id));
     v-if="widget.type === 'link'"
     :widget="widget"
     :status="linkStatus"
+    :latency-ms="linkProbe?.latency_ms"
     :interactive="interactive"
   />
   <AggregatedSearch

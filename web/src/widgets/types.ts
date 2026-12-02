@@ -18,6 +18,18 @@ export interface TextStyle {
 export interface SmartLinkConfig {
   title: string;
   url: string;
+  /** Concise 1-line summary shown on modern Bento launcher cards & MCP. */
+  description?: string;
+  /** Logical category group (e.g. "存储与运维", "自建应用"); auto-inferred when omitted. */
+  category?: string;
+  /** Optional searchable tags (e.g. ["docker", "ai"]). */
+  tags?: string[];
+  /** Optional hex accent tint for the app icon badge. */
+  accent_color?: string;
+  /** Pin this app to the featured top strip. */
+  pinned?: boolean;
+  /** Explicit sort weight (lower appears earlier). */
+  sort_order?: number;
   /** Default: icon left, text right. */
   layout?: 'horizontal' | 'vertical';
   /**

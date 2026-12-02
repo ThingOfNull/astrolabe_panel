@@ -93,7 +93,12 @@ export const useDataSourceStore = defineStore('datasources', () => {
   function subscribeEvents(): () => void {
     return getEvents().on('datasource.changed', (payload) => {
       if (!payload) return;
-      if (payload.op === 'delete') {
+      if (payload.imported) {
+        trees.value = {};
+        void fetchAll();
+        return;
+      }
+      if (payload.op === 'delete' && typeof payload.id === 'number') {
         removeLocal(payload.id);
         return;
       }

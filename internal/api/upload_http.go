@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,18 +11,19 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"astrolabe/internal/core/upload"
+	"astrolabe/internal/store"
 )
 
 // maxUploadMultipartBody allows wallpaper (32 MiB) plus multipart overhead.
 const maxUploadMultipartBody = int64(upload.MaxWallpaperBytes + (1 << 20))
 
-func registerUploadRoutes(r *gin.Engine, u *upload.Uploader) {
+func registerUploadRoutes(r *gin.Engine, u *upload.Uploader, st *store.Store) {
 	if u == nil {
 		return
 	}
 	api := r.Group("/api")
 	api.POST("/upload", handleUploadPost(u))
-	api.GET("/upload", handleUploadList(u))
+	api.GET("/upload", handleUploadList(u, st))
 	api.DELETE("/upload", handleUploadDelete(u))
 }
 
@@ -113,16 +115,49 @@ func isMultipartBodyTooLarge(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "http: request body too large")
 }
 
-func handleUploadList(u *upload.Uploader) gin.HandlerFunc {
+func handleUploadList(u *upload.Uploader, st *store.Store) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		names, err := u.List()
+		metas, err := u.ListDetailed()
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
-		items := make([]gin.H, 0, len(names))
-		for _, name := range names {
-			items = append(items, gin.H{"name": name, "url": "/uploads/" + name})
+		usedBy := map[string][]string{}
+		if st != nil {
+			if b, err := st.GetBoard(c.Request.Context(), store.DefaultBoardID); err == nil && b != nil {
+				wp := strings.TrimSpace(b.Wallpaper)
+				if strings.HasPrefix(wp, "/uploads/") {
+					name := strings.TrimPrefix(wp, "/uploads/")
+					usedBy[name] = append(usedBy[name], "wallpaper")
+				}
+			}
+			if widgets, err := st.ListWidgets(c.Request.Context(), store.DefaultBoardID); err == nil {
+				for _, w := range widgets {
+					if w.IconType == store.IconTypeInternal && w.IconValue != "" {
+						name := filepath.Base(w.IconValue)
+						label := fmt.Sprintf("#%d (%s)", w.ID, w.Type)
+						var cfg struct {
+							Title string `json:"title"`
+						}
+						if len(w.Config) > 0 && json.Unmarshal(w.Config, &cfg) == nil && cfg.Title != "" {
+							label = cfg.Title
+						}
+						usedBy[name] = append(usedBy[name], label)
+					}
+				}
+			}
+		}
+		items := make([]gin.H, 0, len(metas))
+		for _, m := range metas {
+			refs := usedBy[m.Name]
+			items = append(items, gin.H{
+				"name":     m.Name,
+				"url":      "/uploads/" + m.Name,
+				"size":     m.Size,
+				"mod_time": m.ModTime,
+				"in_use":   len(refs) > 0,
+				"used_by":  refs,
+			})
 		}
 		c.JSON(http.StatusOK, gin.H{"items": items})
 	}

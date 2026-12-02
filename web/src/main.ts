@@ -1,8 +1,9 @@
+import { addAPIProvider } from '@iconify/vue';
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 
-import { loadWidgetSchema } from './api/schema';
 import { getRpc } from './api/jsonrpc';
+import { loadWidgetSchema } from './api/schema';
 import App from './App.vue';
 import { i18n } from './i18n';
 import { router } from './router';
@@ -15,8 +16,17 @@ import '@fontsource/inter/600.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 
-// Hydrate the widget schema from the backend without blocking the first paint:
-// ACCEPTED_SHAPES has a sensible static fallback that covers every known type.
+// Route Iconify API fetches through the NAS backend proxy (disk-cached + mirror-aware),
+// avoiding redundant direct requests to api.iconify.design on cold cache misses.
+if (typeof window !== 'undefined' && window.location?.origin) {
+  addAPIProvider('', {
+    resources: [`${window.location.origin}/api/iconify`],
+    index: 0,
+    timeout: 10000,
+    rotate: 10000,
+  });
+}
+
 void loadWidgetSchema();
 
 const app = createApp(App);
@@ -25,7 +35,7 @@ app.use(router);
 app.use(i18n);
 app.mount('#app');
 
-// Playwright test hook: exposes same RPC as production build (not gated on DEV).
+// Playwright test hook
 (window as unknown as { __ASTROLABE_TEST_RPC?: typeof getRpc }).__ASTROLABE_TEST_RPC = ((
   method: string,
   params?: unknown,

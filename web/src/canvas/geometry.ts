@@ -41,8 +41,10 @@ export function clampToCanvas(r: Rect, designW = DESIGN_GRID_WIDTH, designH = DE
 }
 
 /**
- * Greedy placement: try desired rect, then expand in square rings up to radius 256.
- * On total failure returns clamped desired and caller may reject create.
+ * Greedy placement: try desired rect, then expand in square rings inside the
+ * primary design canvas. If the primary 192x108 area is completely full, expand
+ * vertically into neat rows below existing widgets (up to backend limit 4096)
+ * so adding unlimited apps/widgets never fails with WIDGET_OVERLAP.
  */
 export function findFreeSpot(
   desired: Rect,
@@ -55,7 +57,7 @@ export function findFreeSpot(
   const clamped = clampToCanvas(desired, designW, designH);
   if (!hasCollision(clamped, obstacles)) return clamped;
 
-  for (let radius = 1; radius <= 256; radius += 1) {
+  for (let radius = 1; radius <= Math.max(designW, designH); radius += 1) {
     for (let dx = -radius; dx <= radius; dx += 1) {
       for (let dy = -radius; dy <= radius; dy += 1) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
@@ -68,5 +70,22 @@ export function findFreeSpot(
       }
     }
   }
-  return clamped;
+
+  // Primary canvas is saturated: place cleanly in overflow rows below designH.
+  const w = Math.max(1, Math.min(desired.w, designW));
+  const h = Math.max(1, Math.min(desired.h, 1024));
+  const cols = w <= 36 ? [15, 60, 106, 151] : [8, Math.max(8, Math.floor((designW - w) / 2))];
+  for (let y = designH; y + h <= 4000; y += Math.max(h + 3, 12)) {
+    for (const x of cols) {
+      if (x + w > designW) continue;
+      const cand: Rect = { x, y, w, h };
+      if (!hasCollision(cand, obstacles)) return cand;
+    }
+  }
+
+  let maxY = designH;
+  for (const o of obstacles) {
+    if (o.y + o.h > maxY) maxY = o.y + o.h;
+  }
+  return { x: Math.min(15, Math.max(0, designW - w)), y: maxY + 3, w, h };
 }

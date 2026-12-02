@@ -28,6 +28,7 @@ import (
 	"astrolabe/internal/core/metric"
 	"astrolabe/internal/core/upload"
 	"astrolabe/internal/events"
+	"astrolabe/internal/mcp"
 	"astrolabe/internal/pkg/logging"
 	"astrolabe/internal/probe"
 	"astrolabe/internal/rpc"
@@ -119,8 +120,32 @@ func run() error {
 		return fmt.Errorf("init uploader: %w", err)
 	}
 
+	mcpServer := mcp.NewServer(mcp.Deps{
+		Version:   version,
+		Store:     st,
+		Hub:       hub,
+		Scheduler: scheduler,
+		Iconify:   iconifyProxy,
+		Logger:    logger.With("module", "mcp"),
+	})
+
+	adminDeps := &handlers.AdminDeps{
+		Version:   version,
+		Commit:    commit,
+		StartedAt: time.Now().UTC(),
+		Config:    cfg,
+		Store:     st,
+		Hub:       hub,
+		Uploader:  uploader,
+		Iconify:   iconifyProxy,
+		Scheduler: scheduler,
+		MCPServer: mcpServer,
+		Adapters:  adapter.DefaultRegistry.Types(),
+	}
+
 	registry := rpc.NewRegistry()
 	handlers.RegisterSystem(registry)
+	handlers.RegisterAdmin(registry, adminDeps)
 	handlers.RegisterBoard(registry, st, hub)
 	handlers.RegisterWidget(registry, st, hub)
 	handlers.RegisterProbe(registry, scheduler)
@@ -130,16 +155,20 @@ func run() error {
 
 	logger.Info("rpc methods registered", "methods", registry.Methods())
 	logger.Info("data source adapters registered", "types", adapter.DefaultRegistry.Types())
+	logger.Info("mcp server ready", "enabled", cfg.MCP.Enabled, "streamable", "/mcp", "sse", "/mcp/sse", "tools", len(mcpServer.ToolDefinitions()))
 
 	router, err := api.New(api.Options{
-		Logger:    logger,
-		Registry:  registry,
-		Events:    hub,
-		Build:     api.BuildInfo{Version: version, Commit: commit},
-		UploadDir: cfg.Paths.UploadDir,
-		Uploader:  uploader,
-		Store:     st,
-		DSManager: dsManager,
+		Logger:       logger,
+		Registry:     registry,
+		Events:       hub,
+		Build:        api.BuildInfo{Version: version, Commit: commit},
+		UploadDir:    cfg.Paths.UploadDir,
+		Uploader:     uploader,
+		Store:        st,
+		DSManager:    dsManager,
+		IconifyProxy: iconifyProxy,
+		MCPServer:    mcpServer,
+		MCPConfigFn:  adminDeps.MCPConfigSnapshot,
 	})
 	if err != nil {
 		return fmt.Errorf("build router: %w", err)

@@ -12,9 +12,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"astrolabe/internal/core/datasource"
+	"astrolabe/internal/core/iconify"
 	"astrolabe/internal/core/upload"
 	staticembed "astrolabe/internal/embed"
 	"astrolabe/internal/events"
+	"astrolabe/internal/mcp"
 	"astrolabe/internal/rpc"
 	"astrolabe/internal/store"
 )
@@ -27,14 +29,17 @@ type BuildInfo struct {
 
 // Options aggregates dependencies for the HTTP router.
 type Options struct {
-	Logger    *slog.Logger
-	Registry  *rpc.Registry
-	Events    *events.Hub
-	Build     BuildInfo
-	UploadDir string
-	Uploader  *upload.Uploader
-	Store     *store.Store
-	DSManager *datasource.Manager
+	Logger       *slog.Logger
+	Registry     *rpc.Registry
+	Events       *events.Hub
+	Build        BuildInfo
+	UploadDir    string
+	Uploader     *upload.Uploader
+	Store        *store.Store
+	DSManager    *datasource.Manager
+	IconifyProxy *iconify.Proxy
+	MCPServer    *mcp.Server
+	MCPConfigFn  MCPConfigProvider
 }
 
 // New builds a configured *gin.Engine.
@@ -63,12 +68,18 @@ func New(opts Options) (*gin.Engine, error) {
 	}
 
 	registerWeatherRoutes(r, opts.Logger)
+	if opts.IconifyProxy != nil {
+		registerIconifyRoutes(r, opts.IconifyProxy)
+	}
+	if opts.MCPServer != nil {
+		registerMCPRoutes(r, opts.MCPServer, opts.MCPConfigFn)
+	}
 
 	if opts.Uploader != nil {
-		registerUploadRoutes(r, opts.Uploader)
+		registerUploadRoutes(r, opts.Uploader, opts.Store)
 	}
 	if opts.Store != nil && opts.DSManager != nil {
-		registerConfigRoutes(r, opts.Store, opts.DSManager)
+		registerConfigRoutes(r, opts.Store, opts.DSManager, opts.Events)
 	}
 	if opts.UploadDir != "" {
 		r.Static("/uploads", opts.UploadDir)

@@ -11,7 +11,7 @@ withDefaults(
     tone?: Tone;
     icon?: string; // iconify name, optional
   }>(),
-  { tone: 'neutral' },
+  { tone: 'neutral', icon: undefined },
 );
 </script>
 

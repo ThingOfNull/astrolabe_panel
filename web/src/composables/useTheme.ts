@@ -1,13 +1,19 @@
-// Theme helper: project board.theme + board.theme_custom + board.wallpaper onto :root.
-//
-//   - dark / light: use CSS variables from main.css;
-//   - custom: use theme_custom JSON as CSS variable overrides;
-//   - custom_image: use wallpaper plus auto/manual Aero glass tint.
+// Theme helper: project board.theme + board.theme_custom + board.wallpaper onto :root,
+// and expose reactive state so Naive UI NConfigProvider & ECharts stay synchronized.
+
+import { readonly, ref } from 'vue';
 
 import { notifyThemeChanged } from './useEChartsTheme';
 
 export type ThemeKind = 'dark' | 'light' | 'custom' | 'custom_image';
 export type GlassTintMode = 'auto' | 'manual';
+
+export interface ExtractedTint {
+  glassBg: string;
+  border: string;
+  glow: string;
+  highlight: string;
+}
 
 export interface CustomThemeVars {
   bg_base?: string;
@@ -24,18 +30,127 @@ export interface CustomThemeVars {
   accent?: string;
   glass_tint_mode?: GlassTintMode;
   glass_tint?: string;
-  /**
-   * Pre-computed Aero glass tint baked at upload time by the backend so the
-   * SPA does not have to re-extract the wallpaper on every theme application.
-   * Auto mode prefers this; missing values fall through to localStorage cache
-   * and finally client-side extraction.
-   */
+  /** Wallpaper darkening scrim strength (0..0.75, default 0.36). */
+  wallpaper_scrim?: number;
+  /** Glass opacity multiplier for custom_image (0.35..0.88, default 0.62). */
+  glass_opacity?: number;
   glass_tint_precomputed?: ExtractedTint;
 }
 
+export interface ThemePreset {
+  id: string;
+  nameZh: string;
+  nameEn: string;
+  descZh: string;
+  descEn: string;
+  kind: ThemeKind;
+  previewBg: string;
+  previewCard: string;
+  previewAccent: string;
+  vars?: Partial<CustomThemeVars>;
+}
+
+export const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'obsidian',
+    nameZh: '深邃曜石',
+    nameEn: 'Obsidian Glass',
+    descZh: '现代深色极客风，清透天青强调色',
+    descEn: 'Modern dark slate with crisp sky-cyan accent',
+    kind: 'dark',
+    previewBg: 'linear-gradient(135deg, #080c14 0%, #0f172a 100%)',
+    previewCard: 'rgba(15, 23, 42, 0.78)',
+    previewAccent: '#38bdf8',
+  },
+  {
+    id: 'glacier_teal',
+    nameZh: '冰川青岚',
+    nameEn: 'Glacier Teal',
+    descZh: '深海岩青基底，清透湖青强调色',
+    descEn: 'Deep alpine slate with crisp glacier teal accent',
+    kind: 'custom',
+    previewBg: 'linear-gradient(135deg, #071318 0%, #102630 100%)',
+    previewCard: 'rgba(15, 34, 42, 0.74)',
+    previewAccent: '#2dd4bf',
+    vars: {
+      bg_base: '#071318',
+      glass_bg: 'rgba(14, 32, 40, 0.72)',
+      glass_border: 'rgba(153, 246, 228, 0.15)',
+      glass_highlight: 'rgba(255, 255, 255, 0.16)',
+      text_primary: '#f0fdfa',
+      text_secondary: '#94b8be',
+      status_ok: '#34d399',
+      status_err: '#fb7185',
+      status_unknown: '#94a3b8',
+      accent: '#2dd4bf',
+    },
+  },
+  {
+    id: 'emerald_ops',
+    nameZh: '星盘机房',
+    nameEn: 'Homelab Emerald',
+    descZh: '沉稳炭绿终端感，高对比度运维看板',
+    descEn: 'Crisp ops console with emerald status accent',
+    kind: 'custom',
+    previewBg: 'linear-gradient(135deg, #061010 0%, #0c1f1d 100%)',
+    previewCard: 'rgba(13, 28, 26, 0.76)',
+    previewAccent: '#10b981',
+    vars: {
+      bg_base: '#061010',
+      glass_bg: 'rgba(13, 28, 26, 0.74)',
+      glass_border: 'rgba(52, 211, 153, 0.16)',
+      glass_highlight: 'rgba(255, 255, 255, 0.14)',
+      text_primary: '#ecfdf5',
+      text_secondary: '#86a99c',
+      status_ok: '#34d399',
+      status_err: '#f87171',
+      status_unknown: '#94a3b8',
+      accent: '#10b981',
+    },
+  },
+  {
+    id: 'daylight',
+    nameZh: '霜白晨光',
+    nameEn: 'Frosted Daylight',
+    descZh: '明亮清爽浅色毛玻璃，日间阅读舒适',
+    descEn: 'Clean airy frosted glass for daylight clarity',
+    kind: 'light',
+    previewBg: 'linear-gradient(135deg, #f4f6fa 0%, #e2e8f0 100%)',
+    previewCard: 'rgba(255, 255, 255, 0.85)',
+    previewAccent: '#0284c7',
+  },
+  {
+    id: 'nordic_slate',
+    nameZh: '北欧冰岩',
+    nameEn: 'Nordic Slate',
+    descZh: '柔和蓝灰冷色调，低疲劳耐看配色',
+    descEn: 'Low-contrast Nord slate palette',
+    kind: 'custom',
+    previewBg: 'linear-gradient(135deg, #1b222c 0%, #242e3d 100%)',
+    previewCard: 'rgba(46, 56, 72, 0.72)',
+    previewAccent: '#88c0d0',
+    vars: {
+      bg_base: '#1b222c',
+      glass_bg: 'rgba(40, 49, 64, 0.74)',
+      glass_border: 'rgba(216, 222, 233, 0.14)',
+      glass_highlight: 'rgba(255, 255, 255, 0.14)',
+      text_primary: '#eceff4',
+      text_secondary: '#a3b1c6',
+      status_ok: '#a3be8c',
+      status_err: '#bf616a',
+      status_unknown: '#81a1c1',
+      accent: '#88c0d0',
+    },
+  },
+];
+
 type ThemeCSSKey = Exclude<
   keyof CustomThemeVars,
-  'glass_tint_mode' | 'glass_tint' | 'glass_tint_precomputed'
+  | 'glass_tint_mode'
+  | 'glass_tint'
+  | 'glass_tint_precomputed'
+  | 'wallpaper_scrim'
+  | 'glass_opacity'
 >;
 
 const VAR_MAP: Record<ThemeCSSKey, string> = {
@@ -53,13 +168,6 @@ const VAR_MAP: Record<ThemeCSSKey, string> = {
   accent: '--astro-accent',
 };
 
-interface ExtractedTint {
-  glassBg: string;
-  border: string;
-  glow: string;
-  highlight: string;
-}
-
 interface RGB {
   r: number;
   g: number;
@@ -68,6 +176,12 @@ interface RGB {
 
 const tintCache = new Map<string, ExtractedTint | null>();
 let themeApplySeq = 0;
+
+// Reactive state observed by Naive UI NConfigProvider in App.vue.
+const _isDark = ref(true);
+const _accentColor = ref('#38bdf8');
+export const isDarkTheme = readonly(_isDark);
+export const activeAccentColor = readonly(_accentColor);
 
 export function applyTheme(
   kind: string,
@@ -81,6 +195,8 @@ export function applyTheme(
   root.style.backgroundPosition = '';
   root.style.backgroundRepeat = '';
   root.style.backgroundAttachment = '';
+  root.style.removeProperty('--astro-surface-1');
+  root.style.removeProperty('--astro-wallpaper-scrim');
 
   for (const cssVar of Object.values(VAR_MAP)) {
     root.style.removeProperty(cssVar);
@@ -90,6 +206,7 @@ export function applyTheme(
 
   if (kind === 'custom_image') {
     root.setAttribute('data-theme', 'dark');
+    _isDark.value = true;
     const wp = (options.wallpaper ?? '').trim();
     const resolvedURL = resolveWallpaperURL(wp);
     if (wp !== '') {
@@ -100,29 +217,66 @@ export function applyTheme(
       root.style.backgroundRepeat = 'no-repeat';
       root.style.backgroundAttachment = 'fixed';
     }
+    const scrim =
+      typeof parsed.wallpaper_scrim === 'number' && Number.isFinite(parsed.wallpaper_scrim)
+        ? Math.max(0, Math.min(0.75, parsed.wallpaper_scrim))
+        : 0.36;
+    root.style.setProperty('--astro-wallpaper-scrim', String(scrim));
+
     applyCustomVariables(root, parsed);
     applyCustomImageGlass(root, parsed, resolvedURL, seq);
+    syncReactiveAccent(root);
     notifyThemeChanged();
     return;
   }
 
   const safeKind: ThemeKind = kind === 'light' || kind === 'custom' ? kind : 'dark';
-  root.setAttribute('data-theme', safeKind);
-
-  if (safeKind !== 'custom') {
-    notifyThemeChanged();
-    return;
+  if (safeKind === 'custom') {
+    const dark = isColorDark(parsed.bg_base ?? '#080c14');
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    _isDark.value = dark;
+    applyCustomVariables(root, parsed);
+    if (parsed.glass_bg) {
+      root.style.setProperty('--astro-surface-1', parsed.glass_bg);
+    }
+  } else {
+    root.setAttribute('data-theme', safeKind);
+    _isDark.value = safeKind !== 'light';
   }
 
-  applyCustomVariables(root, parsed);
+  syncReactiveAccent(root);
   notifyThemeChanged();
+}
+
+function syncReactiveAccent(root: HTMLElement): void {
+  const accent = getComputedStyle(root).getPropertyValue('--astro-accent').trim();
+  if (accent) {
+    _accentColor.value = accent;
+  }
+}
+
+/**
+ * Format a glow setting into a valid CSS box-shadow value.
+ * Previously a bare hex/rgba color was injected into --astro-glass-glow,
+ * which invalidated the entire box-shadow declaration on .astro-glass!
+ */
+function toGlowBoxShadow(raw: string): string {
+  const s = raw.trim();
+  if (!s) return '0 0 0 0 transparent';
+  // Already looks like a full box-shadow (contains offset numbers)
+  if (/^-?\d/.test(s)) return s;
+  return `0 0 28px -4px ${colorWithAlpha(s, 0.28)}`;
 }
 
 function applyCustomVariables(root: HTMLElement, parsed: CustomThemeVars): void {
   for (const key of Object.keys(VAR_MAP) as ThemeCSSKey[]) {
     const v = parsed[key];
     if (typeof v === 'string' && v.trim() !== '') {
-      root.style.setProperty(VAR_MAP[key], v);
+      if (key === 'glass_glow') {
+        root.style.setProperty(VAR_MAP[key], toGlowBoxShadow(v));
+      } else {
+        root.style.setProperty(VAR_MAP[key], v);
+      }
     }
   }
 }
@@ -136,45 +290,51 @@ function applyCustomImageGlass(
   const mode = parsed.glass_tint_mode === 'manual' ? 'manual' : 'auto';
   const manualTint = typeof parsed.glass_tint === 'string' ? parsed.glass_tint.trim() : '';
   const manualGlow = typeof parsed.glass_glow === 'string' ? parsed.glass_glow.trim() : '';
+  const opacity =
+    typeof parsed.glass_opacity === 'number' && Number.isFinite(parsed.glass_opacity)
+      ? Math.max(0.35, Math.min(0.88, parsed.glass_opacity))
+      : 0.62;
 
   if (mode === 'manual' && manualTint !== '') {
-    setGlassTint(root, tintFromColor(manualTint, manualGlow));
+    setGlassTint(root, tintFromColor(manualTint, manualGlow, opacity));
     return;
   }
   if (wallpaperURL === '') {
     return;
   }
 
-  // 1. Server-precomputed tint shipped with the wallpaper upload response.
   const pre = parsed.glass_tint_precomputed;
   if (pre && pre.glassBg) {
-    const withManualGlow = manualGlow !== ''
-      ? { ...pre, glow: colorWithAlpha(manualGlow, 0.28) }
-      : pre;
-    setGlassTint(root, withManualGlow);
+    setGlassTint(root, normalizeTint(pre, manualGlow, opacity));
     return;
   }
 
-  // 2. Browser cache (keyed by wallpaper URL).
   const cached = readCachedTint(wallpaperURL);
   if (cached) {
-    const withManualGlow = manualGlow !== ''
-      ? { ...cached, glow: colorWithAlpha(manualGlow, 0.28) }
-      : cached;
-    setGlassTint(root, withManualGlow);
+    setGlassTint(root, normalizeTint(cached, manualGlow, opacity));
     return;
   }
 
-  // 3. Fallback: extract on the client, then persist for next reload.
-  void extractWallpaperTint(wallpaperURL).then((tint) => {
+  void extractWallpaperTint(wallpaperURL, opacity).then((tint) => {
     if (seq !== themeApplySeq || tint === null) return;
     writeCachedTint(wallpaperURL, tint);
-    const withManualGlow = manualGlow !== '' ? { ...tint, glow: colorWithAlpha(manualGlow, 0.28) } : tint;
-    setGlassTint(root, withManualGlow);
+    setGlassTint(root, normalizeTint(tint, manualGlow, opacity));
   });
 }
 
-const TINT_CACHE_PREFIX = 'astrolabe.tint.';
+function normalizeTint(tint: ExtractedTint, manualGlow: string, opacity: number): ExtractedTint {
+  // Blend precomputed or cached tint slightly darker for strong text contrast over bright wallpapers.
+  const glowColor = manualGlow !== '' ? manualGlow : tint.glow;
+  return {
+    glassBg: tint.glassBg,
+    border: tint.border || 'rgba(255, 255, 255, 0.14)',
+    glow: toGlowBoxShadow(glowColor),
+    highlight: tint.highlight || 'rgba(255, 255, 255, 0.16)',
+  };
+  void opacity;
+}
+
+const TINT_CACHE_PREFIX = 'astrolabe.tint.v2.';
 
 function readCachedTint(url: string): ExtractedTint | null {
   if (typeof window === 'undefined') return null;
@@ -194,32 +354,37 @@ function writeCachedTint(url: string, tint: ExtractedTint): void {
   try {
     window.localStorage.setItem(TINT_CACHE_PREFIX + url, JSON.stringify(tint));
   } catch {
-    // quota or private mode: silently skip
+    // ignore quota errors
   }
 }
 
 function setGlassTint(root: HTMLElement, tint: ExtractedTint): void {
   root.style.setProperty('--astro-glass-bg', tint.glassBg);
+  root.style.setProperty('--astro-surface-1', tint.glassBg);
   root.style.setProperty('--astro-glass-border', tint.border);
-  root.style.setProperty('--astro-glass-glow', tint.glow);
+  root.style.setProperty('--astro-glass-glow', toGlowBoxShadow(tint.glow));
   root.style.setProperty('--astro-glass-highlight', tint.highlight);
-  // Broadcast so ECharts-backed widgets refresh; fires whether the caller
-  // used manual tint (sync path) or async wallpaper extraction.
   notifyThemeChanged();
 }
 
-function tintFromColor(color: string, glowColor: string): ExtractedTint {
-  const fallback = color.trim();
-  const glowBase = glowColor.trim() || fallback;
+function tintFromColor(color: string, glowColor: string, opacity = 0.62): ExtractedTint {
+  const rgb = parseHexColor(color);
+  // Darken manual tint subtly toward obsidian slate so bright wallpaper doesn't wash out text.
+  const baseBg = rgb
+    ? `rgba(${Math.round(rgb.r * 0.42 + 10 * 0.58)}, ${Math.round(rgb.g * 0.42 + 16 * 0.58)}, ${Math.round(rgb.b * 0.42 + 26 * 0.58)}, ${opacity})`
+    : colorWithAlpha(color, opacity);
+  const border = rgb
+    ? `rgba(${Math.min(255, rgb.r + 90)}, ${Math.min(255, rgb.g + 90)}, ${Math.min(255, rgb.b + 90)}, 0.18)`
+    : 'rgba(255, 255, 255, 0.14)';
   return {
-    glassBg: colorWithAlpha(fallback, 0.46),
-    border: colorWithAlpha(fallback, 0.3),
-    glow: colorWithAlpha(glowBase, 0.28),
-    highlight: 'rgba(255, 255, 255, 0.22)',
+    glassBg: baseBg,
+    border,
+    glow: glowColor.trim() ? toGlowBoxShadow(glowColor.trim()) : '0 0 0 0 transparent',
+    highlight: 'rgba(255, 255, 255, 0.16)',
   };
 }
 
-async function extractWallpaperTint(url: string): Promise<ExtractedTint | null> {
+async function extractWallpaperTint(url: string, opacity = 0.62): Promise<ExtractedTint | null> {
   if (tintCache.has(url)) {
     return tintCache.get(url) ?? null;
   }
@@ -241,12 +406,12 @@ async function extractWallpaperTint(url: string): Promise<ExtractedTint | null> 
       tintCache.set(url, null);
       return null;
     }
-    const softened = softenForGlass(rgb);
+    const softened = softenForObsidianGlass(rgb);
     const tint: ExtractedTint = {
-      glassBg: `rgba(${softened.r}, ${softened.g}, ${softened.b}, 0.46)`,
-      border: `rgba(${Math.min(255, softened.r + 46)}, ${Math.min(255, softened.g + 46)}, ${Math.min(255, softened.b + 46)}, 0.22)`,
-      glow: `rgba(${softened.r}, ${softened.g}, ${softened.b}, 0.26)`,
-      highlight: 'rgba(255, 255, 255, 0.24)',
+      glassBg: `rgba(${softened.r}, ${softened.g}, ${softened.b}, ${opacity})`,
+      border: `rgba(${Math.min(255, softened.r + 120)}, ${Math.min(255, softened.g + 120)}, ${Math.min(255, softened.b + 120)}, 0.16)`,
+      glow: `0 0 28px -4px rgba(${softened.r}, ${softened.g}, ${softened.b}, 0.26)`,
+      highlight: 'rgba(255, 255, 255, 0.16)',
     };
     tintCache.set(url, tint);
     return tint;
@@ -294,12 +459,13 @@ function averageWallpaperColor(data: Uint8ClampedArray): RGB | null {
   };
 }
 
-function softenForGlass(rgb: RGB): RGB {
-  const target = { r: 72, g: 88, b: 108 };
+function softenForObsidianGlass(rgb: RGB): RGB {
+  // Blend wallpaper hue into rich obsidian slate so widgets remain crisp and modern.
+  const target = { r: 14, g: 20, b: 32 };
   return {
-    r: Math.round(rgb.r * 0.72 + target.r * 0.28),
-    g: Math.round(rgb.g * 0.72 + target.g * 0.28),
-    b: Math.round(rgb.b * 0.72 + target.b * 0.28),
+    r: Math.round(rgb.r * 0.28 + target.r * 0.72),
+    g: Math.round(rgb.g * 0.28 + target.g * 0.72),
+    b: Math.round(rgb.b * 0.28 + target.b * 0.72),
   };
 }
 
@@ -307,15 +473,26 @@ function colorSpread(r: number, g: number, b: number): number {
   return Math.max(r, g, b) - Math.min(r, g, b);
 }
 
-function colorWithAlpha(color: string, alpha: number): string {
+function isColorDark(color: string): boolean {
+  const rgb = parseHexColor(color);
+  if (!rgb) return true;
+  const luma = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+  return luma < 0.55;
+}
+
+export function colorWithAlpha(color: string, alpha: number): string {
   const hex = parseHexColor(color);
   if (hex) {
     return `rgba(${hex.r}, ${hex.g}, ${hex.b}, ${alpha})`;
   }
-  return `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
+  const rgbaMatch = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(color.trim());
+  if (rgbaMatch) {
+    return `rgba(${rgbaMatch[1]}, ${rgbaMatch[2]}, ${rgbaMatch[3]}, ${alpha})`;
+  }
+  return `rgba(56, 189, 248, ${alpha})`;
 }
 
-function parseHexColor(color: string): RGB | null {
+export function parseHexColor(color: string): RGB | null {
   const s = color.trim();
   const short = /^#([0-9a-f]{3})$/i.exec(s);
   if (short) {
@@ -353,19 +530,21 @@ function resolveWallpaperURL(wp: string): string {
 
 export function defaultCustomVars(): CustomThemeVars {
   return {
-    bg_base: '#101218',
-    glass_bg: 'rgba(28, 32, 44, 0.7)',
-    glass_border: 'rgba(255, 255, 255, 0.12)',
+    bg_base: '#080c14',
+    glass_bg: 'rgba(13, 19, 31, 0.66)',
+    glass_border: 'rgba(255, 255, 255, 0.11)',
     glass_glow: '',
-    glass_highlight: '',
+    glass_highlight: 'rgba(255, 255, 255, 0.15)',
     glass_shadow: '',
-    text_primary: '#e8eaf0',
-    text_secondary: '#9aa0a8',
-    status_ok: '#39ff14',
-    status_err: '#ff3131',
-    status_unknown: '#888888',
-    accent: '#a78bfa',
+    text_primary: '#f1f5f9',
+    text_secondary: '#94a3b8',
+    status_ok: '#34d399',
+    status_err: '#fb7185',
+    status_unknown: '#94a3b8',
+    accent: '#38bdf8',
     glass_tint_mode: 'auto',
     glass_tint: '',
+    wallpaper_scrim: 0.36,
+    glass_opacity: 0.62,
   };
 }

@@ -229,6 +229,23 @@ func (s *Store) DeleteWidget(ctx context.Context, id int64) error {
 	})
 }
 
+// BatchDeleteWidgets removes multiple widgets and their probe status rows in one transaction.
+func (s *Store) BatchDeleteWidgets(ctx context.Context, ids []int64) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	var deleted int64
+	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Where("id IN ?", ids).Delete(&models.Widget{})
+		if res.Error != nil {
+			return res.Error
+		}
+		deleted = res.RowsAffected
+		return tx.Where("widget_id IN ?", ids).Delete(&models.ProbeStatus{}).Error
+	})
+	return deleted, err
+}
+
 // BatchUpdateWidgets persists drag results.
 // Validates overlaps inside txn.
 func (s *Store) BatchUpdateWidgets(ctx context.Context, patches []WidgetBatchPatch) ([]WidgetView, error) {
@@ -265,6 +282,23 @@ func (s *Store) BatchUpdateWidgets(ctx context.Context, patches []WidgetBatchPat
 		}
 		if err := batchAssertNoOverlap(rows); err != nil {
 			return err
+		}
+		// Also verify patched rows do not overlap unpatched siblings on the same board.
+		var others []models.Widget
+		if err := tx.Where("id NOT IN ?", ids).Find(&others).Error; err != nil {
+			return err
+		}
+		for i := range rows {
+			a := &rows[i]
+			for j := range others {
+				b := &others[j]
+				if a.BoardID != b.BoardID {
+					continue
+				}
+				if rectsOverlap(a.X, a.Y, a.W, a.H, b.X, b.Y, b.W, b.H) {
+					return fmt.Errorf("%w: ids=%d,%d", ErrWidgetOverlap, a.ID, b.ID)
+				}
+			}
 		}
 		for i := range rows {
 			if err := tx.Save(&rows[i]).Error; err != nil {

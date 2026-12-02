@@ -85,3 +85,42 @@ func TestProbeUnknownType(t *testing.T) {
 		t.Errorf("status = %q, want unknown", res.Status)
 	}
 }
+
+func TestProbeHTTPAuthProtectedReachable(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	res := Probe(context.Background(), Spec{Type: TypeHTTP, URL: srv.URL, Timeout: 2 * time.Second})
+	if res.Status != StatusOK {
+		t.Errorf("status = %q, want ok for 401 auth-gated service", res.Status)
+	}
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("statusCode = %d, want 401", res.StatusCode)
+	}
+}
+
+func TestProbeHTTPSSelfSignedReachable(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	res := Probe(context.Background(), Spec{Type: TypeHTTP, URL: srv.URL, Timeout: 2 * time.Second})
+	if res.Status != StatusOK {
+		t.Errorf("status = %q, want ok for self-signed TLS", res.Status)
+	}
+}
+
+func TestLinkProbeConfigIsEnabled(t *testing.T) {
+	var def LinkProbeConfig
+	if !def.IsEnabled() {
+		t.Errorf("default nil Enabled should be true")
+	}
+	f := false
+	def.Probe.Enabled = &f
+	if def.IsEnabled() {
+		t.Errorf("explicit false Enabled should be false")
+	}
+}

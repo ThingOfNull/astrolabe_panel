@@ -35,6 +35,7 @@ type Config struct {
 	Iconify IconifyConfig `json:"iconify" mapstructure:"iconify"`
 	Metric  MetricConfig  `json:"metric"  mapstructure:"metric"`
 	Probe   ProbeConfig   `json:"probe"   mapstructure:"probe"`
+	MCP     MCPConfig     `json:"mcp"     mapstructure:"mcp"`
 
 	// SourcePath records the resolved file path at runtime.
 	SourcePath string `json:"-" mapstructure:"-"`
@@ -83,6 +84,12 @@ type ProbeConfig struct {
 	DefaultTimeoutSec  int `json:"default_timeout_sec"  mapstructure:"default_timeout_sec"`
 }
 
+// MCPConfig configures the built-in Model Context Protocol server.
+type MCPConfig struct {
+	Enabled bool   `json:"enabled" mapstructure:"enabled"`
+	APIKey  string `json:"api_key" mapstructure:"api_key"`
+}
+
 // Default returns built-in defaults (paths may contain ~ before expansion).
 func Default() Config {
 	return Config{
@@ -114,6 +121,10 @@ func Default() Config {
 		Probe: ProbeConfig{
 			DefaultIntervalSec: 30,
 			DefaultTimeoutSec:  4,
+		},
+		MCP: MCPConfig{
+			Enabled: true,
+			APIKey:  "",
 		},
 	}
 }
@@ -258,6 +269,30 @@ func (c *Config) ensureDirectories() error {
 // Addr returns listen_host:listen_port for net.Listen.
 func (c *Config) Addr() string {
 	return fmt.Sprintf("%s:%d", c.Server.ListenHost, c.Server.ListenPort)
+}
+
+// Save writes the current configuration back to SourcePath as formatted JSON.
+func (c *Config) Save() error {
+	if strings.TrimSpace(c.SourcePath) == "" {
+		return errors.New("config: SourcePath empty")
+	}
+	if err := os.MkdirAll(filepath.Dir(c.SourcePath), 0o755); err != nil {
+		return fmt.Errorf("config: mkdir: %w", err)
+	}
+	data, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return fmt.Errorf("config: marshal: %w", err)
+	}
+	data = append(data, '\n')
+	tmp := c.SourcePath + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return fmt.Errorf("config: write temp: %w", err)
+	}
+	if err := os.Rename(tmp, c.SourcePath); err != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("config: rename: %w", err)
+	}
+	return nil
 }
 
 // ExpandUser turns leading ~ paths into absolute home-relative paths.

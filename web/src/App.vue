@@ -1,6 +1,14 @@
 <script setup lang="ts">
+import {
+  NConfigProvider,
+  NDialogProvider,
+  NLoadingBarProvider,
+  NMessageProvider,
+  NNotificationProvider,
+} from 'naive-ui';
 import { onMounted, onUnmounted, watch } from 'vue';
 
+import { useNaiveTheme } from '@/composables/useNaiveTheme';
 import { applyTheme } from '@/composables/useTheme';
 import { useBoardStore } from '@/stores/board';
 import { useDataSourceStore } from '@/stores/datasources';
@@ -12,13 +20,11 @@ const widgetStore = useWidgetStore();
 const probeStore = useProbeStore();
 const dsStore = useDataSourceStore();
 
-// Root-level SSE subscriptions: every store merges incoming events into its
-// reactive state, so all pages (Home, Settings) observe the same source of
-// truth without each mounting their own listeners.
+const { naiveTheme, naiveLocale, naiveDateLocale, themeOverrides } = useNaiveTheme();
+
 let disposers: Array<() => void> = [];
 
 onMounted(() => {
-  // Default to dark CSS tokens until board theme loads (avoid FOUC).
   if (!document.documentElement.dataset.theme) {
     document.documentElement.dataset.theme = 'dark';
   }
@@ -47,7 +53,22 @@ watch(
 </script>
 
 <template>
-  <div class="relative z-[1] min-h-screen w-full">
-    <router-view />
-  </div>
+  <NConfigProvider
+    :theme="naiveTheme"
+    :theme-overrides="themeOverrides"
+    :locale="naiveLocale"
+    :date-locale="naiveDateLocale"
+  >
+    <NLoadingBarProvider>
+      <NDialogProvider>
+        <NNotificationProvider placement="bottom-right">
+          <NMessageProvider>
+            <div class="relative z-[1] min-h-screen w-full">
+              <router-view />
+            </div>
+          </NMessageProvider>
+        </NNotificationProvider>
+      </NDialogProvider>
+    </NLoadingBarProvider>
+  </NConfigProvider>
 </template>

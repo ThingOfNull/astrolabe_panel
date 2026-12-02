@@ -7,28 +7,36 @@ import type { Widget } from '@/canvas/types';
 import ClockFlipDigit from './ClockFlipDigit.vue';
 import { defaultClockWidgetConfig, type ClockWidgetConfig } from './types';
 
-const { t: i18n } = useI18n();
+const { t: i18n, locale } = useI18n();
 
 const props = defineProps<{
   widget: Widget;
 }>();
 
+const rootRef = ref<HTMLElement | null>(null);
+const boxSize = ref<{ w: number; h: number } | null>(null);
+let ro: ResizeObserver | null = null;
+
 const DEFAULT_W = 22;
 const DEFAULT_H = 10;
 const scale = computed(() => {
+  if (boxSize.value && boxSize.value.w > 0 && boxSize.value.h > 0) {
+    const rw = boxSize.value.w / 245;
+    const rh = boxSize.value.h / 118;
+    return Math.max(0.72, Math.min(1.35, Math.min(rw, rh)));
+  }
   const rw = props.widget.w / DEFAULT_W;
   const rh = props.widget.h / DEFAULT_H;
-  return Math.max(0.75, Math.min(rw, rh));
+  return Math.max(0.75, Math.min(1.4, Math.min(rw, rh)));
 });
 
 const cfg = computed<ClockWidgetConfig>(() => {
   const c = (props.widget.config ?? {}) as Partial<ClockWidgetConfig>;
   const base = defaultClockWidgetConfig();
-  const variant = c.variant === 'flip' ? 'flip' : 'digital';
   return {
     ...base,
     ...c,
-    variant,
+    variant: c.variant === 'flip' ? 'flip' : 'digital',
     show_seconds: c.show_seconds !== false,
     show_date: c.show_date !== false,
     use_24h: c.use_24h !== false,
@@ -46,10 +54,20 @@ function tick(): void {
 onMounted(() => {
   tick();
   timer = window.setInterval(tick, 1000);
+  if (rootRef.value) {
+    boxSize.value = { w: rootRef.value.clientWidth, h: rootRef.value.clientHeight };
+    ro = new ResizeObserver((entries) => {
+      const cr = entries[0]?.contentRect;
+      if (cr) requestAnimationFrame(() => { boxSize.value = { w: cr.width, h: cr.height }; });
+    });
+    ro.observe(rootRef.value);
+  }
 });
 
 onBeforeUnmount(() => {
   if (timer !== null) window.clearInterval(timer);
+  ro?.disconnect();
+  ro = null;
 });
 
 watch(
@@ -65,7 +83,7 @@ interface TimeParts {
   dateStr: string;
 }
 
-function formatParts(date: Date, c: ClockWidgetConfig): TimeParts {
+function formatParts(date: Date, c: ClockWidgetConfig, loc: string): TimeParts {
   const tzRaw = (c.timezone ?? '').trim();
   const tz = tzRaw !== '' ? tzRaw : undefined;
   const use24 = c.use_24h !== false;
@@ -87,10 +105,8 @@ function formatParts(date: Date, c: ClockWidgetConfig): TimeParts {
       partsIn.find((p) => p.type === t)?.value ?? '';
     let h = v('hour');
     const m = v('minute').padStart(2, '0');
-    let s = showSec ? v('second').padStart(2, '0') : '';
-    if (!/^\d{1,2}$/.test(h)) {
-      h = '00';
-    }
+    const s = showSec ? v('second').padStart(2, '0') : '';
+    if (!/^\d{1,2}$/.test(h)) h = '00';
     h = h.padStart(2, '0');
 
     let ampms: TimeParts['ampms'] = '';
@@ -99,61 +115,42 @@ function formatParts(date: Date, c: ClockWidgetConfig): TimeParts {
       ampms = ap === 'AM' || ap === 'PM' ? ap : '';
     }
 
-    let dateLine = '--';
+    let dateLine = '';
     if (c.show_date !== false) {
       try {
-        const df = new Intl.DateTimeFormat('zh-CN', {
+        const df = new Intl.DateTimeFormat(loc || 'zh-CN', {
           weekday: 'short',
-          year: 'numeric',
-          month: 'numeric',
+          month: 'short',
           day: 'numeric',
           ...(tzOpt !== undefined ? { timeZone: tzOpt } : {}),
         });
         dateLine = df.format(date);
       } catch {
-        dateLine = '--';
+        dateLine = '';
       }
     }
-
     return { h, m, s, ampms, dateLine };
   };
 
   try {
     const r = tryOnce(tz);
-    return {
-      h: r.h,
-      m: r.m,
-      s: r.s,
-      ampms: r.ampms,
-      dateStr: c.show_date === false ? '' : r.dateLine,
-    };
+    return { ...r, dateStr: c.show_date === false ? '' : r.dateLine };
   } catch {
     const r = tryOnce(undefined);
-    return {
-      h: r.h,
-      m: r.m,
-      s: r.s,
-      ampms: r.ampms,
-      dateStr: c.show_date === false ? '' : r.dateLine,
-    };
+    return { ...r, dateStr: c.show_date === false ? '' : r.dateLine };
   }
 }
 
-const parts = computed(() => formatParts(now.value, cfg.value));
-
-const digitalMain = computed(() => {
-  const p = parts.value;
-  const sec = cfg.value.show_seconds !== false ? `:${p.s}` : '';
-  return `${p.h}:${p.m}${sec}`;
-});
+const parts = computed(() => formatParts(now.value, cfg.value, locale.value));
 
 const tzHint = computed(() => {
   const t = (cfg.value.timezone ?? '').trim();
   return t !== '' ? t : i18n('clock.localTzFallback');
 });
 
-const flipDigitHeight = computed(() => Math.round(44 * scale.value));
-const sepSize = computed(() => `${Math.round(28 * scale.value)}px`);
+const flipDigitHeight = computed(() => Math.round(42 * scale.value));
+const sepSize = computed(() => `${Math.round(24 * scale.value)}px`);
+const digitFont = computed(() => `${Math.round(38 * scale.value)}px`);
 
 const flipSlots = computed(() => {
   const p = parts.value;
@@ -163,83 +160,83 @@ const flipSlots = computed(() => {
     | { kind: 'sep' }
     | { kind: 'ampm'; text: string }
   )[] = [];
-  for (const ch of p.h) {
-    slots.push({ kind: 'd', ch });
-  }
+  for (const ch of p.h) slots.push({ kind: 'd', ch });
   slots.push({ kind: 'sep' });
-  for (const ch of p.m) {
-    slots.push({ kind: 'd', ch });
-  }
+  for (const ch of p.m) slots.push({ kind: 'd', ch });
   if (showSec && p.s) {
     slots.push({ kind: 'sep' });
-    for (const ch of p.s) {
-      slots.push({ kind: 'd', ch });
-    }
+    for (const ch of p.s) slots.push({ kind: 'd', ch });
   }
   if (!cfg.value.use_24h && p.ampms) {
     slots.push({ kind: 'ampm', text: p.ampms });
   }
   return slots;
 });
-
-const digitFont = computed(() => `${Math.round(42 * scale.value)}px`);
-
-const accentGlow = computed(
-  (): Record<string, string> => ({
-    textShadow:
-      '0 0 24px color-mix(in srgb, var(--astro-accent) 45%, transparent), 0 1px 0 rgba(0,0,0,0.35)',
-  }),
-);
 </script>
 
 <template>
   <div
-    class="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-[inherit] text-[color:var(--astro-text-primary)]"
-    :style="{ padding: `${Math.round(12 * scale)}px ${Math.round(14 * scale)}px` }"
+    ref="rootRef"
+    class="relative flex h-full min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-[inherit] text-[color:var(--astro-text-primary)]"
+    :style="{ padding: `${Math.round(10 * scale)}px ${Math.round(14 * scale)}px` }"
   >
     <div
-      class="pointer-events-none absolute left-1/2 top-[12%] h-[42%] w-[72%] -translate-x-1/2 rounded-full opacity-[0.12]"
-      style="background: radial-gradient(circle at 50% 30%, var(--astro-accent), transparent 72%)"
+      class="pointer-events-none absolute left-1/2 top-0 h-[55%] w-[80%] -translate-x-1/2 rounded-full opacity-[0.14]"
+      style="background: radial-gradient(circle at 50% 20%, var(--astro-accent), transparent 72%)"
     />
 
-    <div
-      v-if="cfg.show_date !== false && parts.dateStr"
-      class="relative z-[1] mb-1 text-center font-medium text-[color:var(--astro-text-secondary)]"
-      :style="{ fontSize: `${Math.round(12 * scale)}px` }"
-    >
-      {{ parts.dateStr }}
-    </div>
-
-    <div
-      v-if="cfg.variant === 'digital'"
-      class="relative z-[1] flex flex-1 flex-col items-center justify-center gap-1"
-    >
-      <div
-        class="font-mono tabular-nums tracking-tight text-[color:var(--astro-text-primary)]"
-        :style="{ fontSize: digitFont, ...accentGlow }"
+    <!-- Top date & timezone pill row -->
+    <div class="relative z-[1] flex items-center justify-between gap-2">
+      <span
+        v-if="cfg.show_date !== false && parts.dateStr"
+        class="truncate font-medium text-[color:var(--astro-text-secondary)]"
+        :style="{ fontSize: `${Math.round(11.5 * scale)}px` }"
       >
-        {{ digitalMain }}
-      </div>
-      <div
-        v-if="!cfg.use_24h && parts.ampms"
-        class="text-[color:var(--astro-accent)]"
-        :style="{ fontSize: `${Math.round(14 * scale)}px`, letterSpacing: '0.2em' }"
-      >
-        {{ parts.ampms }}
-      </div>
-      <div
-        class="text-[color:var(--astro-text-secondary)] opacity-85"
+        {{ parts.dateStr }}
+      </span>
+      <span
+        class="ml-auto shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 font-medium text-[color:var(--astro-text-secondary)]"
         :style="{ fontSize: `${Math.round(10 * scale)}px` }"
       >
         {{ tzHint }}
-      </div>
+      </span>
     </div>
 
+    <!-- Digital display -->
+    <div
+      v-if="cfg.variant === 'digital'"
+      class="relative z-[1] flex flex-1 items-center justify-center gap-1.5"
+    >
+      <div
+        class="astro-mono-num font-semibold tracking-tight text-[color:var(--astro-text-primary)]"
+        :style="{
+          fontSize: digitFont,
+          textShadow: '0 0 24px color-mix(in srgb, var(--astro-accent) 32%, transparent)',
+        }"
+      >
+        <span>{{ parts.h }}</span>
+        <span class="mx-0.5 text-[color:var(--astro-accent)] opacity-85">:</span>
+        <span>{{ parts.m }}</span>
+        <template v-if="cfg.show_seconds !== false && parts.s">
+          <span class="mx-0.5 opacity-45">:</span>
+          <span class="opacity-75">{{ parts.s }}</span>
+        </template>
+      </div>
+      <span
+        v-if="!cfg.use_24h && parts.ampms"
+        class="self-start pt-1 font-semibold tracking-wider text-[color:var(--astro-accent)]"
+        :style="{ fontSize: `${Math.round(12 * scale)}px` }"
+      >
+        {{ parts.ampms }}
+      </span>
+    </div>
+
+    <!-- Split-flap flip clock -->
     <div
       v-else
-      class="relative z-[1] flex flex-1 flex-col items-center justify-center gap-2"
+      class="relative z-[1] flex flex-1 items-center justify-center"
     >
-      <div class="flex flex-wrap items-center justify-center gap-[0.08em]">
+      <div class="flex items-center justify-center gap-[3px]">
         <template
           v-for="(slot, i) in flipSlots"
           :key="i"
@@ -251,25 +248,19 @@ const accentGlow = computed(
           />
           <span
             v-else-if="slot.kind === 'sep'"
-            class="mx-px font-light tabular-nums text-[color:var(--astro-text-primary)] animate-pulse"
-            :style="{ fontSize: sepSize, paddingBottom: '0.06em', lineHeight: '1' }"
+            class="mx-0.5 font-semibold leading-none text-[color:var(--astro-accent)] opacity-85"
+            :style="{ fontSize: sepSize }"
           >
             :
           </span>
           <span
             v-else
-            class="ml-2 font-semibold tracking-wider text-[color:var(--astro-accent)]"
-            :style="{ fontSize: `${Math.round(flipDigitHeight * 0.36)}px` }"
+            class="ml-1.5 font-semibold tracking-wider text-[color:var(--astro-accent)]"
+            :style="{ fontSize: `${Math.round(flipDigitHeight * 0.34)}px` }"
           >
             {{ slot.text }}
           </span>
         </template>
-      </div>
-      <div
-        class="text-[color:var(--astro-text-secondary)] opacity-85"
-        :style="{ fontSize: `${Math.round(10 * scale)}px` }"
-      >
-        {{ tzHint }}
       </div>
     </div>
   </div>
