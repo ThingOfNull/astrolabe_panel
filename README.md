@@ -7,10 +7,11 @@
 <h1 align="center">Astrolabe Panel</h1>
 
 <p align="center">
-  A modular <strong>NAS homepage</strong>, <strong>homelab dashboard</strong>, <strong>start page</strong>, and <strong>monitoring canvas</strong>—lay it out like a slide deck.</p>
+  A modern Liquid Glass <strong>NAS homepage</strong>, <strong>homelab dashboard</strong>, <strong>AI-ready MCP app launcher</strong>, and <strong>monitoring canvas</strong>—all in one single binary.
+</p>
 
 <p align="center">
-  Widget-first · WYSIWYG · Drag-and-drop · Snap grid · Host / Docker / Netdata metrics
+  Liquid Glass · Adaptive Bento &amp; Snap Canvas · Built-in MCP Server · Full Admin Console · Host / Docker / Netdata Metrics
 </p>
 
 <p align="center">
@@ -20,59 +21,73 @@
 </p>
 
 <p align="center">
-  <img src="imgs/index.png" alt="Astrolabe Panel dashboard" width="92%" />
+  <img src="imgs/demo.gif" alt="Astrolabe Panel live preview" width="94%" />
 </p>
+<p align="center"><sub><strong>Live Overview</strong> — Wallpaper Smoked Liquid Glass · Crystal Daylight · Command Palette (<code>Ctrl+K</code>) · Glacier Dark · Canvas Studio · Built-in MCP Server</sub></p>
 
-<p align="center"><sub><strong>Dashboard</strong> — canvas homepage</sub></p>
+## 📸 Screenshots
 
-<p align="center">
-  <img src="imgs/setting.png" alt="Astrolabe Panel settings" width="92%" />
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="imgs/index.png" alt="Wallpaper Smoked Liquid Glass" width="100%" /><br/>
+      <sub><strong>Wallpaper Smoked Liquid Glass</strong> — Bento Hero + Elastic Smart App Launcher</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="imgs/light.png" alt="Crystal Daylight Light Mode" width="100%" /><br/>
+      <sub><strong>Crystal Daylight</strong> — Luminous Light Mode Liquid Glass</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="imgs/dark.png" alt="Glacier Teal Dark Studio" width="100%" /><br/>
+      <sub><strong>Glacier Teal Dark</strong> — Restrained obsidian smoked glass without wallpaper</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="imgs/command.png" alt="Command Palette" width="100%" /><br/>
+      <sub><strong>Command Palette (<code>Ctrl+K</code>)</strong> — Instant search across apps, routes &amp; web</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="imgs/setting.png" alt="Admin Canvas Studio" width="100%" /><br/>
+      <sub><strong>Canvas Studio (<code>/admin/canvas</code>)</strong> — WYSIWYG drag-and-drop snap grid editor</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="imgs/mcp.png" alt="Built-in MCP Integration Center" width="100%" /><br/>
+      <sub><strong>MCP Integration Center (<code>/admin/mcp</code>)</strong> — Let AI agents inspect IPs &amp; register apps live</sub>
+    </td>
+  </tr>
+</table>
 
-<p align="center"><sub><strong>Settings</strong> — configure widgets and board preferences</sub></p>
-
-Astrolabe Panel is a **highly customizable**, lightweight homepage and board: drag widgets on a snap-to-grid canvas, keep probes next to bookmarks, and pull metrics from the **host**, **Docker**, or **Netdata REST**—navigation and everyday monitoring in one simple surface.
-
-## How is Astrolabe Panel different from other home panels?
-
-Traditional start pages are great for static links, but homelab users still jump between bookmarks, status pages, and metric UIs—and many **home panel** layouts are fixed templates when what we want is true WYSIWYG. Astrolabe turns your front page into an **editable, data-driven canvas**: live updates; bookmark tiles with optional probes; charts and gauges beside links. Tweaking layout should feel like adjusting a dashboard—not like writing code in config files.
-
-The project stays **light on delivery**: the UI ships inside **one `astrolabe` binary** for NAS or small VMs—tune colors, icons, and wallpaper without maintaining a separate design stack just to reskin.
+Astrolabe Panel is a **highly customizable**, lightweight homelab dashboard and AI-ready app launcher: enjoy a refined **Liquid Glass** Adaptive Bento homepage or switch to a **WYSIWYG snap-to-grid canvas**, monitor live **Host / Docker / Netdata** telemetry alongside minimal service status dots, manage everything from a dedicated **`/admin` console**, and connect coding agents via the **built-in MCP Server** so newly built apps land on your dashboard automatically via SSE.
 
 ## Core Features
 
-- **Composable layout:** WYSIWYG, drag-and-drop, and snap-to-grid alignment—less fiddling with raw coordinates.
-- **Lightweight runtime:** `make build` yields a **single file**; idle memory is typically on the **~30 MB** range (widgets and scrape interval affect this).
-- **Deep customization:** Dark / light themes and CSS variables; Iconify icons; optional wallpaper and glass-style chrome.
-- **Live metrics:** Host (CPU, memory, load, disk, network), **Docker**, **Netdata**; line/bar charts, gauges, status grids, and more.
-- **Beyond bookmarks:** Global quick search (**Ctrl+K**), clock, weather (**API limitation: mainland China only for now**), text blocks, dividers; bookmark widgets with probes.
-- **Portable config:** Export/import boards, data sources, and widgets.
+- **Liquid Glass Dual-Mode Homepage:** Adaptive Bento Hero + Elastic Smart App Launcher (unlimited apps, category pills, smart/category/IP/status sorting, standard/compact density, hover specular highlights), with one-click toggle to the pixel-exact freeform **Canvas** mode.
+- **Built-in MCP Server (`/mcp` & `/mcp/sse`):** Dual-transport Streamable HTTP + Legacy SSE server exposing 9 tools (`list_apps`, `add_app`, `update_app`, `remove_app`, `get_network_inventory`, `get_dashboard_layout`, `organize_apps`, `probe_apps`, `search_icons`), 3 resources, optional API key auth, and real-time SSE push to open browsers.
+- **Dedicated Admin Console (`/admin`):** Powered by **Naive UI** with Overview dashboard, WYSIWYG Canvas Studio (undo/redo, alignment, layers, inspector), Services & Widgets Manager, Data Source & Metric Explorer, Appearance Studio with live preview, Assets Manager, MCP Integration Center, and System/Backup settings.
+- **Live Telemetry & Probes:** Native **Host** (CPU, memory, disk, network), **Docker**, and **Netdata REST** adapters powering modern gauges, charts, status grids, plus non-intrusive online/offline status dots via SSE.
+- **Beyond Bookmarks:** Aggregated spotlight search, global **Command Palette (`Ctrl+K`)**, flip/digital clock, weather (**mainland China API**), Iconify proxy/cache, and portable JSON config export/import.
+- **Lightweight Single Binary:** Frontend is embedded into **one `astrolabe` Go binary** (~30 MB idle RAM) with SQLite persistence—ideal for NAS and low-power homelab nodes.
 
-## 🌟 Feature Overview
+## 🤖 MCP Server Integration
 
-### 🧩 Dashboard canvas
+Connect Antigravity, Cursor, Windsurf, or Claude Code directly to your Astrolabe Panel so LLMs can inspect your existing LAN IPs/ports and register newly deployed apps with icons, descriptions, categories, and tags in real time:
 
-> **Arrange widgets like slides—see the board as your users will.**
+```json
+{
+  "mcpServers": {
+    "astrolabe": {
+      "url": "http://localhost:8080/mcp"
+    }
+  }
+}
+```
 
-- ✨ **Grid snap:** Predictable positioning without micromanaging coordinates.
-- 🔄 **Live sync:** server-sent events push widget, board, datasource and probe changes the moment they happen — no polling, no missed flips.
-- 📦 **Imports:** Bring layouts and widgets back from JSON snapshots.
+Open **`/admin/mcp`** to configure an optional Bearer / `X-API-Key` token, copy client snippets, or test MCP tools live.
 
-### 📊 Metrics & data sources
-
-> **Hook host, containers, or Netdata into the same canvas.**
-
-- 🖥️ **Host & Docker adapters** deliver core signals without spinning up extra services.
-- 📈 **Netdata REST:** plug into an existing Netdata instance for rich metrics on the canvas.
-
-### 🎨 Look & feel
-
-> **Theme and visuals in one place—no parallel design toolchain.**
-
-- 🌙 **Colors:** tweak colors for chrome and elements throughout the UI.
-- 🖼️ **Wallpaper & icons:** upload your own backgrounds and icons, or use Iconify.
-
-## Quick start
+## Quick Start
 
 ### Docker
 
@@ -81,9 +96,9 @@ docker compose up -d --build
 # Open http://localhost:8080
 ```
 
-Data is persisted in a compose-mounted volume, usually under `/data/.astrolabe_panel/` inside the container.
+Data is persisted in a compose-mounted volume under `/data/.astrolabe_panel/` inside the container.
 
-### Build from source
+### Build from Source
 
 Requirements: **Go 1.25+**, **Node 22**, **pnpm 10+**, **GNU make**.
 
@@ -92,11 +107,11 @@ make build    # vite build + go build → ./astrolabe
 ./astrolabe   # listens on :8080 by default
 ```
 
-### Split dev servers
+### Split Dev Servers
 
 ```bash
-make dev-back   # API + WebSocket on :8080
-make dev-web    # Vite on :5173 (proxies WebSocket to backend)
+make dev-back   # HTTP JSON-RPC + SSE + MCP on :8080
+make dev-web    # Vite on :5173 (proxies API/SSE/MCP to backend)
 ```
 
 ## Configuration
@@ -109,25 +124,26 @@ Resolution order:
 
 If the file is missing, defaults are written on first launch.
 
-## Common commands
+## Common Commands
 
 ```bash
-make test       # go test ./...
-make lint       # go vet + frontend ESLint
-make smoke      # WebSocket JSON-RPC smoke client
-cd web && pnpm e2e   # Playwright (install browsers once)
+make test            # go test ./...
+make lint            # go vet + frontend ESLint
+cd web && pnpm test  # Vitest unit tests
+cd web && pnpm e2e   # Playwright E2E tests
 ```
 
-## Tech stack
+## Tech Stack
 
-**Backend:** Go, Gin, GORM (SQLite), Docker client, gopsutil, slog.  
-**Frontend:** Vue 3, TypeScript, Pinia, vue-i18n, ECharts, Tailwind CSS.
+**Backend:** Go, Gin, GORM (SQLite), Docker client, gopsutil, HTTP JSON-RPC + SSE, native MCP Server.  
+**Frontend:** Vue 3, TypeScript, Naive UI, Pinia, vue-i18n, ECharts, Tailwind CSS, Iconify.
 
 ## 🙏 Acknowledgments
 
 Astrolabe Panel stands on these open-source projects—thank you to their authors and maintainers:
 
 - [Vue.js](https://github.com/vuejs/core) — Progressive JavaScript framework for the UI.
+- [Naive UI](https://github.com/tusen-ai/naive-ui) — Vue 3 component library powering the admin console.
 - [Vite](https://github.com/vitejs/vite) — Tooling and dev server for the frontend.
 - [Gin](https://github.com/gin-gonic/gin) — HTTP web framework for Go.
 - [GORM](https://github.com/go-gorm/gorm) — ORM for SQLite persistence.

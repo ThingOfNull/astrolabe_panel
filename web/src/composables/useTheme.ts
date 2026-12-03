@@ -69,16 +69,16 @@ export const THEME_PRESETS: ThemePreset[] = [
     descZh: '深海岩青基底，清透湖青强调色',
     descEn: 'Deep alpine slate with crisp glacier teal accent',
     kind: 'custom',
-    previewBg: 'linear-gradient(135deg, #071318 0%, #102630 100%)',
-    previewCard: 'rgba(15, 34, 42, 0.74)',
+    previewBg: 'linear-gradient(135deg, #09131a 0%, #102430 100%)',
+    previewCard: 'rgba(14, 26, 36, 0.62)',
     previewAccent: '#2dd4bf',
     vars: {
-      bg_base: '#071318',
-      glass_bg: 'rgba(14, 32, 40, 0.72)',
-      glass_border: 'rgba(153, 246, 228, 0.15)',
-      glass_highlight: 'rgba(255, 255, 255, 0.16)',
+      bg_base: '#09131a',
+      glass_bg: 'rgba(14, 26, 36, 0.62)',
+      glass_border: 'rgba(153, 246, 228, 0.12)',
+      glass_highlight: 'rgba(255, 255, 255, 0.14)',
       text_primary: '#f0fdfa',
-      text_secondary: '#94b8be',
+      text_secondary: '#94b3be',
       status_ok: '#34d399',
       status_err: '#fb7185',
       status_unknown: '#94a3b8',
@@ -87,21 +87,21 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'emerald_ops',
-    nameZh: '星盘机房',
-    nameEn: 'Homelab Emerald',
-    descZh: '沉稳炭绿终端感，高对比度运维看板',
-    descEn: 'Crisp ops console with emerald status accent',
+    nameZh: '石墨森青',
+    nameEn: 'Graphite Emerald',
+    descZh: '极简石墨炭黑底色，清透翠绿状态强调',
+    descEn: 'Minimal graphite obsidian with crisp emerald accent',
     kind: 'custom',
-    previewBg: 'linear-gradient(135deg, #061010 0%, #0c1f1d 100%)',
-    previewCard: 'rgba(13, 28, 26, 0.76)',
+    previewBg: 'linear-gradient(135deg, #090e0e 0%, #101a19 100%)',
+    previewCard: 'rgba(15, 22, 22, 0.64)',
     previewAccent: '#10b981',
     vars: {
-      bg_base: '#061010',
-      glass_bg: 'rgba(13, 28, 26, 0.74)',
-      glass_border: 'rgba(52, 211, 153, 0.16)',
+      bg_base: '#090e0e',
+      glass_bg: 'rgba(15, 22, 22, 0.64)',
+      glass_border: 'rgba(52, 211, 153, 0.12)',
       glass_highlight: 'rgba(255, 255, 255, 0.14)',
-      text_primary: '#ecfdf5',
-      text_secondary: '#86a99c',
+      text_primary: '#f0fdf9',
+      text_secondary: '#8da8a0',
       status_ok: '#34d399',
       status_err: '#f87171',
       status_unknown: '#94a3b8',
@@ -111,35 +111,35 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'daylight',
     nameZh: '霜白晨光',
-    nameEn: 'Frosted Daylight',
+    nameEn: 'Crystal Daylight',
     descZh: '明亮清爽浅色液态玻璃，日间阅读舒适',
     descEn: 'Clean airy liquid glass for daylight clarity',
     kind: 'light',
-    previewBg: 'linear-gradient(135deg, #f4f6fa 0%, #e2e8f0 100%)',
-    previewCard: 'rgba(255, 255, 255, 0.85)',
+    previewBg: 'linear-gradient(135deg, #eef4fa 0%, #dbeafe 100%)',
+    previewCard: 'rgba(255, 255, 255, 0.72)',
     previewAccent: '#0284c7',
   },
   {
     id: 'nordic_slate',
     nameZh: '北欧冰岩',
-    nameEn: 'Nordic Slate',
-    descZh: '柔和蓝灰冷色调，低疲劳耐看配色',
-    descEn: 'Low-contrast Nord slate palette',
+    nameEn: 'Nordic Midnight',
+    descZh: '柔和蓝灰冷色调，沉稳低疲劳耐看配色',
+    descEn: 'Refined Nordic slate midnight palette',
     kind: 'custom',
-    previewBg: 'linear-gradient(135deg, #1b222c 0%, #242e3d 100%)',
-    previewCard: 'rgba(46, 56, 72, 0.72)',
-    previewAccent: '#88c0d0',
+    previewBg: 'linear-gradient(135deg, #111620 0%, #1b2434 100%)',
+    previewCard: 'rgba(24, 32, 46, 0.62)',
+    previewAccent: '#7dd3fc',
     vars: {
-      bg_base: '#1b222c',
-      glass_bg: 'rgba(40, 49, 64, 0.74)',
-      glass_border: 'rgba(216, 222, 233, 0.14)',
+      bg_base: '#111620',
+      glass_bg: 'rgba(24, 32, 46, 0.62)',
+      glass_border: 'rgba(216, 222, 233, 0.12)',
       glass_highlight: 'rgba(255, 255, 255, 0.14)',
-      text_primary: '#eceff4',
-      text_secondary: '#a3b1c6',
-      status_ok: '#a3be8c',
-      status_err: '#bf616a',
+      text_primary: '#f1f5f9',
+      text_secondary: '#9aa8be',
+      status_ok: '#4ade80',
+      status_err: '#fb7185',
       status_unknown: '#81a1c1',
-      accent: '#88c0d0',
+      accent: '#7dd3fc',
     },
   },
 ];
@@ -240,11 +240,12 @@ export function applyTheme(
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     _isDark.value = dark;
     applyCustomVariables(root, parsed);
+    // Refined dark smoked Liquid Glass: keep deep neutral clarity on solid dark themes.
     if (parsed.glass_bg) {
-      const liquidBg = colorWithAlpha(parsed.glass_bg, dark ? 0.32 : 0.48);
+      const liquidBg = colorWithAlpha(parsed.glass_bg, dark ? 0.56 : 0.52);
       root.style.setProperty('--astro-surface-1', liquidBg);
       root.style.setProperty('--astro-liquid-tint', liquidBg);
-      root.style.setProperty('--astro-liquid-pill-tint', colorWithAlpha(parsed.glass_bg, dark ? 0.38 : 0.58));
+      root.style.setProperty('--astro-liquid-pill-tint', colorWithAlpha(parsed.glass_bg, dark ? 0.64 : 0.62));
     }
   } else {
     root.setAttribute('data-theme', safeKind);
@@ -364,16 +365,16 @@ function writeCachedTint(url: string, tint: ExtractedTint): void {
 }
 
 function toLiquidAlpha(legacyOpacity: number): number {
-  // Translate 0.35..0.88 slider range into crystal-clear Liquid Glass alpha (0.16..0.44).
+  // Map 0.35..0.88 slider range into refined dark smoked glass alpha (0.34..0.68; 0.62 -> ~0.51).
   const clamped = Math.max(0.35, Math.min(0.88, legacyOpacity));
-  return Number((0.16 + ((clamped - 0.35) / (0.88 - 0.35)) * 0.28).toFixed(3));
+  return Number((0.34 + ((clamped - 0.35) / (0.88 - 0.35)) * 0.34).toFixed(3));
 }
 
 function setGlassTint(root: HTMLElement, tint: ExtractedTint): void {
   root.style.setProperty('--astro-glass-bg', tint.glassBg);
   root.style.setProperty('--astro-surface-1', tint.glassBg);
   root.style.setProperty('--astro-liquid-tint', tint.glassBg);
-  root.style.setProperty('--astro-liquid-pill-tint', colorWithAlpha(tint.glassBg, 0.36));
+  root.style.setProperty('--astro-liquid-pill-tint', colorWithAlpha(tint.glassBg, 0.6));
   root.style.setProperty('--astro-glass-border', tint.border);
   root.style.setProperty('--astro-glass-glow', toGlowBoxShadow(tint.glow));
   root.style.setProperty('--astro-glass-highlight', tint.highlight);
@@ -383,17 +384,18 @@ function setGlassTint(root: HTMLElement, tint: ExtractedTint): void {
 function tintFromColor(color: string, glowColor: string, opacity = 0.62): ExtractedTint {
   const rgb = parseHexColor(color);
   const liquidAlpha = toLiquidAlpha(opacity);
+  // Keep tint subtle and neutral-weighted so smoked glass never muddies bright wallpaper colors.
   const baseBg = rgb
-    ? `rgba(${Math.round(rgb.r * 0.45 + 10 * 0.55)}, ${Math.round(rgb.g * 0.45 + 18 * 0.55)}, ${Math.round(rgb.b * 0.45 + 30 * 0.55)}, ${liquidAlpha})`
+    ? `rgba(${Math.round(rgb.r * 0.24 + 12 * 0.76)}, ${Math.round(rgb.g * 0.24 + 16 * 0.76)}, ${Math.round(rgb.b * 0.24 + 24 * 0.76)}, ${liquidAlpha})`
     : colorWithAlpha(color, liquidAlpha);
   const border = rgb
-    ? `rgba(${Math.min(255, rgb.r + 120)}, ${Math.min(255, rgb.g + 120)}, ${Math.min(255, rgb.b + 120)}, 0.26)`
-    : 'rgba(255, 255, 255, 0.24)';
+    ? `rgba(${Math.min(255, rgb.r + 100)}, ${Math.min(255, rgb.g + 100)}, ${Math.min(255, rgb.b + 100)}, 0.14)`
+    : 'rgba(255, 255, 255, 0.12)';
   return {
     glassBg: baseBg,
     border,
     glow: glowColor.trim() ? toGlowBoxShadow(glowColor.trim()) : '0 0 0 0 transparent',
-    highlight: 'rgba(255, 255, 255, 0.42)',
+    highlight: 'rgba(255, 255, 255, 0.14)',
   };
 }
 

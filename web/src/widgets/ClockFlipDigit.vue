@@ -65,15 +65,15 @@ const boxStyle = computed((): Record<string, string> => {
 .clock-flip-digit {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(10, 18, 32, 0.42) 50%,
-    rgba(6, 12, 24, 0.56) 100%
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(12, 16, 26, 0.58) 50%,
+    rgba(8, 12, 20, 0.72) 100%
   );
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-    0 6px 14px -4px rgba(0, 0, 0, 0.42);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 5px 12px -4px rgba(0, 0, 0, 0.45);
 }
 
 :root[data-theme='light'] .clock-flip-digit {

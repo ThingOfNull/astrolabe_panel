@@ -29,53 +29,48 @@
   --lh-normal: 1.45;
   --lh-relaxed: 1.65;
 
-  /* Liquid Glass crystal surfaces */
-  --astro-liquid-tint: rgba(12, 22, 34, 0.28);
-  --astro-liquid-pill-tint: rgba(10, 18, 30, 0.34);
-  --astro-surface-1: rgba(12, 22, 34, 0.28);
-  --astro-surface-2: rgba(10, 18, 30, 0.34);
-  --astro-surface-modal: rgba(10, 18, 30, 0.72);
-  --astro-surface-blur-1: 12px;
-  --astro-surface-blur-2: 16px;
+  /* Liquid Glass smoked crystal surfaces (dark) */
+  --astro-liquid-tint: rgba(14, 18, 27, 0.54);
+  --astro-liquid-pill-tint: rgba(12, 16, 25, 0.6);
+  --astro-surface-1: rgba(14, 18, 27, 0.54);
+  --astro-surface-2: rgba(12, 16, 25, 0.6);
+  --astro-surface-modal: rgba(11, 15, 24, 0.8);
+  --astro-surface-blur-1: 20px;
+  --astro-surface-blur-2: 22px;
+  --lg-backdrop-filter-1: blur(20px) saturate(155%) brightness(0.95);
+  --lg-backdrop-filter-2: blur(22px) saturate(165%) brightness(0.96);
 
-  /* Liquid Glass specular & optical lighting tokens */
+  /* Refined dark optical lighting (crisp hairline catchlight, zero milky fog) */
   --lg-surface-sheen: linear-gradient(
-    162deg,
-    rgba(255, 255, 255, 0.17) 0%,
-    rgba(255, 255, 255, 0.045) 28%,
-    rgba(10, 18, 30, 0.14) 72%,
-    rgba(4, 10, 20, 0.24) 100%
+    180deg,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.012) 34%,
+    rgba(0, 0, 0, 0.08) 100%
   );
   --lg-rim-gradient: linear-gradient(
-    138deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(255, 255, 255, 0.24) 19%,
-    rgba(255, 255, 255, 0.05) 48%,
-    rgba(125, 211, 252, 0.18) 76%,
-    rgba(255, 255, 255, 0.42) 100%
+    155deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.1) 24%,
+    rgba(255, 255, 255, 0.04) 58%,
+    rgba(255, 255, 255, 0.12) 100%
   );
   --lg-rim-gradient-hover: linear-gradient(
-    138deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(186, 230, 253, 0.42) 24%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(56, 189, 248, 0.34) 78%,
-    rgba(255, 255, 255, 0.56) 100%
+    155deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(186, 230, 253, 0.2) 28%,
+    rgba(255, 255, 255, 0.07) 58%,
+    rgba(125, 211, 252, 0.22) 100%
   );
   --lg-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.46),
-    inset 1px 0 1px rgba(255, 255, 255, 0.16),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.34),
-    inset 0 -1px 0 rgba(125, 211, 252, 0.2),
-    0 12px 32px -12px rgba(0, 0, 0, 0.52),
-    0 2px 10px -3px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+    0 10px 28px -12px rgba(0, 0, 0, 0.52),
+    0 2px 8px -2px rgba(0, 0, 0, 0.28);
   --lg-shadow-hover:
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.62),
-    inset 1px 0 1.5px rgba(255, 255, 255, 0.24),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.32),
-    inset 0 -1px 0 rgba(125, 211, 252, 0.34),
-    0 18px 40px -12px rgba(0, 0, 0, 0.6),
-    0 4px 14px -4px rgba(0, 0, 0, 0.36);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.26),
+    0 16px 36px -12px rgba(0, 0, 0, 0.62),
+    0 4px 12px -4px rgba(0, 0, 0, 0.34);
 
   /* Admin console opaque modern surfaces */
   --astro-admin-bg: #080c14;
@@ -106,11 +101,13 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --astro-liquid-tint: rgba(255, 255, 255, 0.44);
-  --astro-liquid-pill-tint: rgba(255, 255, 255, 0.56);
+  --astro-liquid-tint: rgba(255, 255, 255, 0.48);
+  --astro-liquid-pill-tint: rgba(255, 255, 255, 0.6);
   --astro-surface-1: rgba(255, 255, 255, 0.48);
-  --astro-surface-2: rgba(255, 255, 255, 0.58);
-  --astro-surface-modal: rgba(255, 255, 255, 0.82);
+  --astro-surface-2: rgba(255, 255, 255, 0.6);
+  --astro-surface-modal: rgba(255, 255, 255, 0.84);
+  --lg-backdrop-filter-1: blur(16px) saturate(190%) brightness(1.04);
+  --lg-backdrop-filter-2: blur(20px) saturate(200%) brightness(1.05);
 
   --lg-surface-sheen: linear-gradient(
     162deg,
@@ -182,12 +179,12 @@
 
 .astro-glass--surface-1 {
   background: var(--lg-surface-sheen), var(--astro-liquid-tint);
-  backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(215%) brightness(1.07);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(215%) brightness(1.07);
+  backdrop-filter: var(--lg-backdrop-filter-1);
+  -webkit-backdrop-filter: var(--lg-backdrop-filter-1);
 }
 
 .astro-glass--surface-2 {
   background: var(--lg-surface-sheen), var(--astro-liquid-pill-tint);
-  backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(225%) brightness(1.09);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(225%) brightness(1.09);
+  backdrop-filter: var(--lg-backdrop-filter-2);
+  -webkit-backdrop-filter: var(--lg-backdrop-filter-2);
 }

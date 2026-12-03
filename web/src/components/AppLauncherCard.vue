@@ -243,16 +243,14 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
 
 .app-card__icon {
   background: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0.1) 55%,
-    rgba(255, 255, 255, 0.05) 100%
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.04) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.22),
-    0 4px 12px -4px rgba(0, 0, 0, 0.34);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 3px 10px -4px rgba(0, 0, 0, 0.32);
 }
 
 .app-card__icon :deep(img) {

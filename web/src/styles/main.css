@@ -6,14 +6,14 @@
 
 :root,
 :root[data-theme='dark'] {
-  --astro-bg-base: #080c14;
-  --astro-glass-bg: rgba(12, 22, 34, 0.3);
-  --astro-glass-border: rgba(255, 255, 255, 0.22);
-  --astro-glass-highlight: rgba(255, 255, 255, 0.42);
-  --astro-glass-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.58);
+  --astro-bg-base: #0a0e16;
+  --astro-glass-bg: rgba(14, 18, 27, 0.54);
+  --astro-glass-border: rgba(255, 255, 255, 0.11);
+  --astro-glass-highlight: rgba(255, 255, 255, 0.14);
+  --astro-glass-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.58);
   --astro-glass-glow: 0 0 0 0 transparent;
-  --astro-text-primary: #f8fafc;
-  --astro-text-secondary: #cbd5e1;
+  --astro-text-primary: #f1f5f9;
+  --astro-text-secondary: #94a3b8;
   --astro-status-ok: #34d399;
   --astro-status-err: #fb7185;
   --astro-status-warn: #fbbf24;
@@ -22,7 +22,7 @@
   --astro-select-surface: #111827;
   --astro-select-option-highlight: rgba(56, 189, 248, 0.22);
   --astro-on-accent-text: #061018;
-  --astro-wallpaper-scrim: 0.24;
+  --astro-wallpaper-scrim: 0.28;
 }
 
 :root[data-theme='light'] {
@@ -63,12 +63,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Luminous ambient glacial mesh gradient when no wallpaper is active (dark & light) */
+/* Refined studio atmospheric backdrop when no wallpaper is active (dark & light) */
 :root[data-theme='dark']:not([data-wallpaper='1']) body {
   background:
-    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(56, 189, 248, 0.2), transparent 65%),
-    radial-gradient(ellipse 70% 50% at 88% 8%, rgba(45, 212, 191, 0.16), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(14, 165, 233, 0.12), transparent 65%),
+    radial-gradient(ellipse 75% 50% at 18% -12%, color-mix(in srgb, var(--astro-accent) 16%, transparent), transparent 64%),
+    radial-gradient(ellipse 65% 48% at 86% 6%, rgba(45, 212, 191, 0.09), transparent 58%),
+    radial-gradient(ellipse 80% 50% at 50% 108%, rgba(15, 23, 42, 0.72), transparent 70%),
     var(--astro-bg-base);
   background-attachment: fixed;
 }
@@ -86,7 +86,7 @@ body {
   background-color: transparent;
 }
 
-/* Lighter balanced scrim so vivid wallpaper hues shine right through Liquid Glass */
+/* Balanced scrim so wallpaper depth shows smoothly without overpowering smoked glass */
 :root[data-wallpaper='1']::before {
   content: '';
   position: fixed;
@@ -96,14 +96,14 @@ body {
   background:
     linear-gradient(
       180deg,
-      rgba(4, 10, 20, calc(var(--astro-wallpaper-scrim, 0.24) + 0.08)) 0%,
-      rgba(4, 10, 20, calc(var(--astro-wallpaper-scrim, 0.24) * 0.48)) 38%,
-      rgba(4, 10, 20, calc(var(--astro-wallpaper-scrim, 0.24) + 0.1)) 100%
+      rgba(5, 9, 16, calc(var(--astro-wallpaper-scrim, 0.28) + 0.1)) 0%,
+      rgba(5, 9, 16, calc(var(--astro-wallpaper-scrim, 0.28) * 0.58)) 40%,
+      rgba(5, 9, 16, calc(var(--astro-wallpaper-scrim, 0.28) + 0.14)) 100%
     ),
     radial-gradient(
       ellipse 125% 100% at 50% 42%,
-      transparent 44%,
-      rgba(2, 6, 14, 0.34) 100%
+      transparent 42%,
+      rgba(3, 6, 12, 0.38) 100%
     );
 }
 
@@ -133,43 +133,43 @@ body {
 
 /* =====================================================================
  * Liquid Glass Core Optical Material (.liquid-glass)
- * - Crystal low-opacity body with vibrant saturation & brightness lift
- * - ::before Fresnel diagonal specular bevel rim (border-masked)
- * - ::after pointer-tracking caustic light pool + top meniscus sheen
+ * - Dark: Apple visionOS smoked crystal (restrained velvety sheen, crisp 1px rim)
+ * - Light: Luminous ice-crystal Liquid Glass
+ * - ::after: Hover-only subtle pointer-tracking glass shimmer (zero idle fog)
  * ===================================================================== */
 .liquid-glass {
   position: relative;
   isolation: isolate;
   background: var(--lg-surface-sheen), var(--astro-liquid-tint);
-  backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08) contrast(1.03);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08) contrast(1.03);
+  backdrop-filter: var(--lg-backdrop-filter-1);
+  -webkit-backdrop-filter: var(--lg-backdrop-filter-1);
   border: 1px solid transparent;
   box-shadow: var(--lg-shadow);
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.25s ease;
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.24s ease;
 }
 
 .liquid-glass--pill {
   background: var(--lg-surface-sheen), var(--astro-liquid-pill-tint);
-  backdrop-filter: blur(var(--astro-surface-blur-2, 16px)) saturate(225%) brightness(1.1) contrast(1.04);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-2, 16px)) saturate(225%) brightness(1.1) contrast(1.04);
+  backdrop-filter: var(--lg-backdrop-filter-2);
+  -webkit-backdrop-filter: var(--lg-backdrop-filter-2);
 }
 
 .liquid-glass--modal {
   background: var(--lg-surface-sheen), var(--astro-surface-modal);
-  backdrop-filter: blur(26px) saturate(220%) brightness(1.06);
-  -webkit-backdrop-filter: blur(26px) saturate(220%) brightness(1.06);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
 }
 
-/* Signature diagonal Fresnel specular rim hugging any border-radius */
+/* Delicate 1px optical hairline bevel hugging any border-radius */
 .liquid-glass::before {
   content: '';
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  padding: 1.25px;
+  padding: 1px;
   background: var(--lg-rim-gradient);
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -184,7 +184,7 @@ body {
   transition: opacity 0.24s ease, background 0.24s ease;
 }
 
-/* Top optical meniscus gloss + dynamic cursor-tracking caustic reflection */
+/* Hover-only subtle cursor-tracking optical shimmer (zero idle corner smudge) */
 .liquid-glass::after {
   content: '';
   position: absolute;
@@ -194,33 +194,33 @@ body {
   z-index: 1;
   background:
     radial-gradient(
-      260px circle at var(--lg-x, 18%) var(--lg-y, 0%),
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(125, 211, 252, 0.085) 36%,
+      240px circle at var(--lg-x, 50%) var(--lg-y, 50%),
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(125, 211, 252, 0.035) 38%,
       transparent 70%
     );
-  opacity: calc(0.28 + var(--lg-hover, 0) * 0.72);
-  transition: opacity 0.28s ease;
+  opacity: var(--lg-hover, 0);
+  transition: opacity 0.26s ease;
 }
 
 :root[data-theme='light'] .liquid-glass::after {
   background:
     radial-gradient(
-      260px circle at var(--lg-x, 18%) var(--lg-y, 0%),
-      rgba(255, 255, 255, 0.65) 0%,
-      rgba(186, 230, 253, 0.22) 38%,
+      240px circle at var(--lg-x, 50%) var(--lg-y, 50%),
+      rgba(255, 255, 255, 0.58) 0%,
+      rgba(186, 230, 253, 0.18) 38%,
       transparent 72%
     );
-  opacity: calc(0.35 + var(--lg-hover, 0) * 0.65);
+  opacity: var(--lg-hover, 0);
 }
 
-/* Crisp readability over high-contrast sunlit wallpapers */
+/* Crisp readability over high-contrast wallpapers without heavy halo */
 :root[data-wallpaper='1'] .liquid-glass {
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.42);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
 }
 
 .liquid-glass--interactive:hover {
-  transform: translateY(-2.5px) scale(1.006);
+  transform: translateY(-2px);
   box-shadow: var(--lg-shadow-hover);
 }
 
@@ -229,15 +229,15 @@ body {
 }
 
 .liquid-glass--interactive:active {
-  transform: translateY(-0.5px) scale(0.992);
+  transform: translateY(-0.5px) scale(0.994);
 }
 
 .astro-glass {
   position: relative;
   isolation: isolate;
   background: var(--lg-surface-sheen), var(--astro-liquid-tint);
-  backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08);
+  backdrop-filter: var(--lg-backdrop-filter-1);
+  -webkit-backdrop-filter: var(--lg-backdrop-filter-1);
   border: 1px solid var(--astro-glass-border);
   border-radius: var(--radius-md);
   box-shadow: var(--lg-shadow);
@@ -277,12 +277,12 @@ body {
   }
 }
 
-/* Mobile: keep crystal Liquid Glass aesthetic with lighter GPU blur */
+/* Mobile: keep smoked Liquid Glass aesthetic with lighter GPU blur */
 @media (max-width: 767px) {
   .liquid-glass,
   .astro-glass {
-    backdrop-filter: blur(10px) saturate(195%) brightness(1.06);
-    -webkit-backdrop-filter: blur(10px) saturate(195%) brightness(1.06);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
   }
 }
 
