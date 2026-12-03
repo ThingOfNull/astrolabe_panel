@@ -12,10 +12,12 @@ const props = withDefaults(
     app: AppEntry;
     density?: AppDensity;
     isNew?: boolean;
+    hideCategory?: boolean;
   }>(),
   {
     density: 'comfortable',
     isNew: false,
+    hideCategory: false,
   },
 );
 
@@ -55,6 +57,10 @@ const statusMeta = computed(() => {
       };
   }
 });
+
+const urlScheme = computed(() =>
+  props.app.url.trim().toLowerCase().startsWith('https://') ? 'HTTPS' : 'HTTP',
+);
 
 const iconWrapStyle = computed<Record<string, string>>(() => {
   if (!props.app.accentColor) return {} as Record<string, string>;
@@ -189,10 +195,16 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
           </span>
         </template>
         <span
-          v-else-if="!app.description"
+          v-else-if="!app.description && !hideCategory"
           class="truncate text-[10px] text-[color:var(--astro-text-secondary)] opacity-60"
         >
           {{ app.category }}
+        </span>
+        <span
+          v-else-if="!app.description"
+          class="astro-mono-num truncate text-[10px] uppercase tracking-wide text-[color:var(--astro-text-secondary)] opacity-55"
+        >
+          {{ urlScheme }}{{ app.port ? ` · :${app.port}` : '' }}
         </span>
       </div>
 

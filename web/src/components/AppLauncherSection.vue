@@ -426,6 +426,7 @@ const gridClass = computed(() =>
             :app="app"
             :density="density"
             :is-new="newlyAddedIds.has(app.id)"
+            :hide-category="activeCategory !== 'all' || ((sortMode === 'smart' || sortMode === 'category') && group.key !== '__pinned__')"
             @edit="emit('edit', $event)"
             @copy-url="emit('copy-url', $event)"
           />
