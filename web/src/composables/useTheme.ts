@@ -112,8 +112,8 @@ export const THEME_PRESETS: ThemePreset[] = [
     id: 'daylight',
     nameZh: '霜白晨光',
     nameEn: 'Frosted Daylight',
-    descZh: '明亮清爽浅色毛玻璃，日间阅读舒适',
-    descEn: 'Clean airy frosted glass for daylight clarity',
+    descZh: '明亮清爽浅色液态玻璃，日间阅读舒适',
+    descEn: 'Clean airy liquid glass for daylight clarity',
     kind: 'light',
     previewBg: 'linear-gradient(135deg, #f4f6fa 0%, #e2e8f0 100%)',
     previewCard: 'rgba(255, 255, 255, 0.85)',
@@ -196,6 +196,8 @@ export function applyTheme(
   root.style.backgroundRepeat = '';
   root.style.backgroundAttachment = '';
   root.style.removeProperty('--astro-surface-1');
+  root.style.removeProperty('--astro-liquid-tint');
+  root.style.removeProperty('--astro-liquid-pill-tint');
   root.style.removeProperty('--astro-wallpaper-scrim');
 
   for (const cssVar of Object.values(VAR_MAP)) {
@@ -217,10 +219,12 @@ export function applyTheme(
       root.style.backgroundRepeat = 'no-repeat';
       root.style.backgroundAttachment = 'fixed';
     }
-    const scrim =
+    const rawScrim =
       typeof parsed.wallpaper_scrim === 'number' && Number.isFinite(parsed.wallpaper_scrim)
         ? Math.max(0, Math.min(0.75, parsed.wallpaper_scrim))
-        : 0.36;
+        : 0.34;
+    // Keep wallpaper vivid under Liquid Glass by softening heavy legacy frosted scrim values.
+    const scrim = Math.max(0.12, Math.min(0.5, rawScrim * 0.68));
     root.style.setProperty('--astro-wallpaper-scrim', String(scrim));
 
     applyCustomVariables(root, parsed);
@@ -237,7 +241,10 @@ export function applyTheme(
     _isDark.value = dark;
     applyCustomVariables(root, parsed);
     if (parsed.glass_bg) {
-      root.style.setProperty('--astro-surface-1', parsed.glass_bg);
+      const liquidBg = colorWithAlpha(parsed.glass_bg, dark ? 0.32 : 0.48);
+      root.style.setProperty('--astro-surface-1', liquidBg);
+      root.style.setProperty('--astro-liquid-tint', liquidBg);
+      root.style.setProperty('--astro-liquid-pill-tint', colorWithAlpha(parsed.glass_bg, dark ? 0.38 : 0.58));
     }
   } else {
     root.setAttribute('data-theme', safeKind);
@@ -323,15 +330,13 @@ function applyCustomImageGlass(
 }
 
 function normalizeTint(tint: ExtractedTint, manualGlow: string, opacity: number): ExtractedTint {
-  // Blend precomputed or cached tint slightly darker for strong text contrast over bright wallpapers.
   const glowColor = manualGlow !== '' ? manualGlow : tint.glow;
   return {
-    glassBg: tint.glassBg,
-    border: tint.border || 'rgba(255, 255, 255, 0.14)',
+    glassBg: colorWithAlpha(tint.glassBg, toLiquidAlpha(opacity)),
+    border: tint.border || 'rgba(255, 255, 255, 0.24)',
     glow: toGlowBoxShadow(glowColor),
-    highlight: tint.highlight || 'rgba(255, 255, 255, 0.16)',
+    highlight: tint.highlight || 'rgba(255, 255, 255, 0.42)',
   };
-  void opacity;
 }
 
 const TINT_CACHE_PREFIX = 'astrolabe.tint.v2.';
@@ -358,9 +363,17 @@ function writeCachedTint(url: string, tint: ExtractedTint): void {
   }
 }
 
+function toLiquidAlpha(legacyOpacity: number): number {
+  // Translate 0.35..0.88 slider range into crystal-clear Liquid Glass alpha (0.16..0.44).
+  const clamped = Math.max(0.35, Math.min(0.88, legacyOpacity));
+  return Number((0.16 + ((clamped - 0.35) / (0.88 - 0.35)) * 0.28).toFixed(3));
+}
+
 function setGlassTint(root: HTMLElement, tint: ExtractedTint): void {
   root.style.setProperty('--astro-glass-bg', tint.glassBg);
   root.style.setProperty('--astro-surface-1', tint.glassBg);
+  root.style.setProperty('--astro-liquid-tint', tint.glassBg);
+  root.style.setProperty('--astro-liquid-pill-tint', colorWithAlpha(tint.glassBg, 0.36));
   root.style.setProperty('--astro-glass-border', tint.border);
   root.style.setProperty('--astro-glass-glow', toGlowBoxShadow(tint.glow));
   root.style.setProperty('--astro-glass-highlight', tint.highlight);
@@ -369,18 +382,18 @@ function setGlassTint(root: HTMLElement, tint: ExtractedTint): void {
 
 function tintFromColor(color: string, glowColor: string, opacity = 0.62): ExtractedTint {
   const rgb = parseHexColor(color);
-  // Darken manual tint subtly toward obsidian slate so bright wallpaper doesn't wash out text.
+  const liquidAlpha = toLiquidAlpha(opacity);
   const baseBg = rgb
-    ? `rgba(${Math.round(rgb.r * 0.42 + 10 * 0.58)}, ${Math.round(rgb.g * 0.42 + 16 * 0.58)}, ${Math.round(rgb.b * 0.42 + 26 * 0.58)}, ${opacity})`
-    : colorWithAlpha(color, opacity);
+    ? `rgba(${Math.round(rgb.r * 0.45 + 10 * 0.55)}, ${Math.round(rgb.g * 0.45 + 18 * 0.55)}, ${Math.round(rgb.b * 0.45 + 30 * 0.55)}, ${liquidAlpha})`
+    : colorWithAlpha(color, liquidAlpha);
   const border = rgb
-    ? `rgba(${Math.min(255, rgb.r + 90)}, ${Math.min(255, rgb.g + 90)}, ${Math.min(255, rgb.b + 90)}, 0.18)`
-    : 'rgba(255, 255, 255, 0.14)';
+    ? `rgba(${Math.min(255, rgb.r + 120)}, ${Math.min(255, rgb.g + 120)}, ${Math.min(255, rgb.b + 120)}, 0.26)`
+    : 'rgba(255, 255, 255, 0.24)';
   return {
     glassBg: baseBg,
     border,
     glow: glowColor.trim() ? toGlowBoxShadow(glowColor.trim()) : '0 0 0 0 transparent',
-    highlight: 'rgba(255, 255, 255, 0.16)',
+    highlight: 'rgba(255, 255, 255, 0.42)',
   };
 }
 
@@ -407,11 +420,12 @@ async function extractWallpaperTint(url: string, opacity = 0.62): Promise<Extrac
       return null;
     }
     const softened = softenForObsidianGlass(rgb);
+    const liquidAlpha = toLiquidAlpha(opacity);
     const tint: ExtractedTint = {
-      glassBg: `rgba(${softened.r}, ${softened.g}, ${softened.b}, ${opacity})`,
-      border: `rgba(${Math.min(255, softened.r + 120)}, ${Math.min(255, softened.g + 120)}, ${Math.min(255, softened.b + 120)}, 0.16)`,
-      glow: `0 0 28px -4px rgba(${softened.r}, ${softened.g}, ${softened.b}, 0.26)`,
-      highlight: 'rgba(255, 255, 255, 0.16)',
+      glassBg: `rgba(${softened.r}, ${softened.g}, ${softened.b}, ${liquidAlpha})`,
+      border: `rgba(${Math.min(255, softened.r + 140)}, ${Math.min(255, softened.g + 140)}, ${Math.min(255, softened.b + 140)}, 0.24)`,
+      glow: `0 0 28px -4px rgba(${softened.r}, ${softened.g}, ${softened.b}, 0.24)`,
+      highlight: 'rgba(255, 255, 255, 0.42)',
     };
     tintCache.set(url, tint);
     return tint;

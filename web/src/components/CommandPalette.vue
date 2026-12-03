@@ -268,7 +268,7 @@ function onKeydown(e: KeyboardEvent): void {
     @after-enter="focusSearchInput"
   >
     <div
-      class="cmd-palette mx-auto w-[min(600px,92vw)] overflow-hidden rounded-2xl shadow-2xl backdrop-blur-2xl"
+      class="cmd-palette liquid-glass liquid-glass--modal mx-auto w-[min(600px,92vw)] overflow-hidden rounded-[22px] shadow-2xl"
       @keydown.stop="onKeydown"
     >
       <!-- Top search input -->
@@ -324,24 +324,16 @@ function onKeydown(e: KeyboardEvent): void {
             </div>
           </div>
           <div class="flex shrink-0 items-center gap-2">
-            <NTag
+            <span
               v-if="item.kind === 'link' && item.probeEnabled && item.status === 'ok'"
-              size="tiny"
-              type="success"
-              round
-              :bordered="false"
-            >
-              {{ item.latencyMs != null && item.latencyMs >= 0 ? `${item.latencyMs}ms` : t('admin.statusOnline') }}
-            </NTag>
-            <NTag
+              class="inline-block h-2 w-2 rounded-full bg-[color:var(--astro-status-ok)] shadow-[0_0_8px_var(--astro-status-ok)]"
+              :title="t('admin.statusOnline')"
+            />
+            <span
               v-else-if="item.kind === 'link' && item.probeEnabled && item.status === 'down'"
-              size="tiny"
-              type="error"
-              round
-              :bordered="false"
-            >
-              {{ t('admin.statusOffline') }}
-            </NTag>
+              class="inline-block h-2 w-2 rounded-full bg-[color:var(--astro-status-err)] shadow-[0_0_6px_var(--astro-status-err)]"
+              :title="t('admin.statusOffline')"
+            />
             <NTag
               v-else-if="item.kind === 'route'"
               size="tiny"
@@ -376,18 +368,13 @@ function onKeydown(e: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.cmd-palette {
-  background: var(--astro-surface-2, rgba(13, 19, 31, 0.92));
-  border: 1px solid var(--astro-glass-border);
-}
-
 .cmd-palette__bar {
-  border-bottom: 1px solid var(--astro-glass-border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .cmd-palette__footer {
-  border-top: 1px solid var(--astro-glass-border);
-  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .cmd-palette__kbd {

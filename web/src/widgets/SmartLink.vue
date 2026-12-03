@@ -69,28 +69,24 @@ const s = computed(() => {
 });
 
 const statusMeta = computed(() => {
-  const ms = typeof props.latencyMs === 'number' && props.latencyMs >= 0 ? `${props.latencyMs} ms` : '';
   switch (props.status) {
     case 'ok':
       return {
         color: 'var(--astro-status-ok)',
         glow: '0 0 8px var(--astro-status-ok)',
-        label: ms ? `${t('admin.statusOnline')} · ${ms}` : t('admin.statusOnline'),
-        latencyText: ms,
+        label: t('admin.statusOnline'),
       };
     case 'down':
       return {
         color: 'var(--astro-status-err)',
         glow: '0 0 8px var(--astro-status-err)',
         label: t('admin.statusOffline'),
-        latencyText: '',
       };
     default:
       return {
         color: 'var(--astro-status-unknown)',
         glow: 'none',
         label: t('admin.statusUnknown'),
-        latencyText: '',
       };
   }
 });
@@ -215,7 +211,7 @@ function onClick(e: MouseEvent): void {
       </span>
     </div>
 
-    <!-- Right-side status dot + subtle hover latency/launch cue (horizontal layout) -->
+    <!-- Right-side minimal status dot + subtle hover launch cue (horizontal layout) -->
     <div
       v-if="!isVertical && cfg.display_mode !== 'icon_only'"
       class="flex shrink-0 flex-col items-end justify-center gap-1 self-stretch"
@@ -226,23 +222,15 @@ function onClick(e: MouseEvent): void {
         placement="top"
       >
         <template #trigger>
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2 py-0.5">
-            <span
-              class="inline-block shrink-0 rounded-full"
-              :style="{
-                backgroundColor: statusMeta.color,
-                boxShadow: statusMeta.glow,
-                width: dotSize,
-                height: dotSize,
-              }"
-            />
-            <span
-              v-if="status === 'ok' && statusMeta.latencyText"
-              class="astro-mono-num hidden text-[10px] text-[color:var(--astro-text-secondary)] opacity-85 sm:inline"
-            >
-              {{ statusMeta.latencyText }}
-            </span>
-          </span>
+          <span
+            class="inline-block shrink-0 rounded-full"
+            :style="{
+              backgroundColor: statusMeta.color,
+              boxShadow: statusMeta.glow,
+              width: dotSize,
+              height: dotSize,
+            }"
+          />
         </template>
         {{ statusMeta.label }}
       </NTooltip>

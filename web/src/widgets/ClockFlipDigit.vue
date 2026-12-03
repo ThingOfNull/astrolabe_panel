@@ -63,18 +63,30 @@ const boxStyle = computed((): Record<string, string> => {
 
 <style scoped>
 .clock-flip-digit {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.94) 50%, rgba(10, 15, 28, 0.98) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(10, 18, 32, 0.42) 50%,
+    rgba(6, 12, 24, 0.56) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 4px 10px -2px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 6px 14px -4px rgba(0, 0, 0, 0.42);
 }
 
 :root[data-theme='light'] .clock-flip-digit {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.98) 100%);
-  border-color: rgba(15, 23, 42, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(241, 247, 255, 0.72) 50%,
+    rgba(232, 242, 252, 0.82) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.92);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 3px 8px -2px rgba(15, 23, 42, 0.12);
+    0 4px 10px -3px rgba(15, 23, 42, 0.14);
 }
 
 .clock-flip-outgoing {

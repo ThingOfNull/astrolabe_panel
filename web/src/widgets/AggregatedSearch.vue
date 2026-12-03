@@ -146,7 +146,7 @@ const iconPx = computed(() => Math.round(18 * s.value));
     >
       <button
         type="button"
-        class="search-engine-pill flex shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 font-medium text-[color:var(--astro-text-primary)] transition hover:bg-white/10"
+        class="search-engine-pill flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-medium text-[color:var(--astro-text-primary)] transition hover:bg-white/15"
         :style="{ fontSize: fontSizePx }"
       >
         <Icon
@@ -195,14 +195,14 @@ const iconPx = computed(() => Math.round(18 * s.value));
 
     <kbd
       v-if="!query"
-      class="astro-mono-num hidden shrink-0 rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] text-[color:var(--astro-text-secondary)] md:inline-flex"
+      class="search-kbd astro-mono-num hidden shrink-0 rounded-full px-2.5 py-0.5 text-[11px] text-[color:var(--astro-text-secondary)] md:inline-flex"
     >
       Ctrl K
     </kbd>
 
     <button
       type="submit"
-      class="search-submit-btn flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 font-medium transition hover:brightness-110 active:scale-95"
+      class="search-submit-btn flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 font-semibold transition hover:brightness-110 active:scale-95"
       :style="{ fontSize: `${Math.round(13.5 * s)}px` }"
     >
       <Icon
@@ -217,26 +217,43 @@ const iconPx = computed(() => Math.round(18 * s.value));
 
 <style scoped>
 .search-bar--focused {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--astro-accent) 65%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--astro-accent) 70%, transparent);
 }
 
 .search-engine-pill {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.search-kbd {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 :root[data-theme='light'] .search-engine-pill {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 6px -2px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='light'] .search-kbd {
   background: rgba(15, 23, 42, 0.05);
-  border-color: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.12);
 }
 
 .search-submit-btn {
   background: linear-gradient(
     135deg,
-    var(--astro-accent),
-    color-mix(in srgb, var(--astro-accent) 76%, #0284c7)
+    color-mix(in srgb, var(--astro-accent) 95%, #ffffff),
+    color-mix(in srgb, var(--astro-accent) 82%, #0284c7)
   );
   color: var(--astro-on-accent-text);
-  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 6px 18px -6px color-mix(in srgb, var(--astro-accent) 55%, rgba(0, 0, 0, 0.55));
+  text-shadow: none;
 }
 </style>

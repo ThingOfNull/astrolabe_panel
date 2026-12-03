@@ -29,31 +29,21 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const statusMeta = computed(() => {
-  const ms = props.app.latencyMs >= 0 ? `${props.app.latencyMs}ms` : '';
   switch (props.app.status) {
     case 'ok':
       return {
-        dotColor: 'var(--astro-status-ok)',
-        glow: '0 0 8px var(--astro-status-ok)',
-        pillClass: 'app-pill--ok',
-        label: ms ? `${t('admin.statusOnline')} · ${ms}` : t('admin.statusOnline'),
-        shortText: ms || t('admin.statusOnline'),
+        dotClass: 'app-status-dot--ok',
+        label: t('admin.statusOnline'),
       };
     case 'down':
       return {
-        dotColor: 'var(--astro-status-err)',
-        glow: '0 0 6px var(--astro-status-err)',
-        pillClass: 'app-pill--down',
+        dotClass: 'app-status-dot--down',
         label: t('admin.statusOffline'),
-        shortText: '',
       };
     default:
       return {
-        dotColor: 'var(--astro-status-unknown)',
-        glow: 'none',
-        pillClass: 'app-pill--unknown',
+        dotClass: 'app-status-dot--unknown',
         label: t('admin.statusUnknown'),
-        shortText: '',
       };
   }
 });
@@ -76,15 +66,15 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
     :href="app.url || undefined"
     :target="app.openInNewTab ? '_blank' : '_self'"
     rel="noopener noreferrer"
-    class="app-card group relative flex min-w-0 select-none flex-col justify-between overflow-hidden no-underline transition-all duration-200"
+    class="app-card liquid-glass liquid-glass--interactive group relative flex min-w-0 select-none flex-col justify-between overflow-hidden no-underline"
     :class="[
-      density === 'compact' ? 'rounded-xl px-3 py-2.5' : 'rounded-2xl p-3.5',
+      density === 'compact' ? 'rounded-2xl px-3 py-2.5' : 'rounded-[20px] p-3.5',
       { 'app-card--new': isNew, 'app-card--offline': app.probeEnabled && app.status === 'down' },
     ]"
   >
-    <!-- Main row: icon + title/description + status -->
+    <!-- Main row: icon + title/description + minimal status jewel dot -->
     <div
-      class="flex items-start"
+      class="relative z-[2] flex items-start"
       :class="density === 'compact' ? 'items-center gap-2.5' : 'gap-3'"
     >
       <!-- Squircle Icon Container -->
@@ -127,7 +117,7 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
             </span>
           </div>
 
-          <!-- Status & latency pill -->
+          <!-- Minimal luminous online/offline jewel dot -->
           <NTooltip
             v-if="app.probeEnabled"
             trigger="hover"
@@ -135,20 +125,10 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
           >
             <template #trigger>
               <span
-                class="inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] leading-none"
-                :class="statusMeta.pillClass"
-              >
-                <span
-                  class="inline-block h-1.5 w-1.5 rounded-full"
-                  :style="{ backgroundColor: statusMeta.dotColor, boxShadow: statusMeta.glow }"
-                />
-                <span
-                  v-if="app.status === 'ok' && statusMeta.shortText"
-                  class="astro-mono-num"
-                >
-                  {{ statusMeta.shortText }}
-                </span>
-              </span>
+                class="app-status-dot shrink-0 rounded-full"
+                :class="statusMeta.dotClass"
+                :aria-label="statusMeta.label"
+              />
             </template>
             {{ statusMeta.label }}
           </NTooltip>
@@ -175,7 +155,7 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
     <!-- Comfortable footer: host:port + tags + hover quick actions -->
     <div
       v-if="density === 'comfortable'"
-      class="app-card__footer mt-2.5 flex items-center justify-between gap-2 pt-2"
+      class="app-card__footer relative z-[2] mt-2.5 flex items-center justify-between gap-2 pt-2"
     >
       <div class="flex min-w-0 items-center gap-1.5">
         <span
@@ -246,34 +226,8 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
 </template>
 
 <style scoped>
-.app-card {
-  background: var(--astro-surface-1, var(--astro-glass-bg));
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  border: 1px solid var(--astro-glass-border);
-  box-shadow: var(--elev-1);
-}
-
-.app-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  border-top: 1px solid var(--astro-glass-highlight);
-}
-
-.app-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 12px 28px -10px rgba(0, 0, 0, 0.55),
-    0 0 0 1px color-mix(in srgb, var(--astro-accent) 26%, transparent);
-}
-
 .app-card--offline {
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 .app-card--offline:hover {
@@ -281,26 +235,40 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
 }
 
 .app-card--new {
-  border-color: var(--astro-accent);
   box-shadow:
     0 0 0 1px var(--astro-accent),
-    0 0 24px -4px color-mix(in srgb, var(--astro-accent) 55%, transparent);
+    0 0 28px -4px color-mix(in srgb, var(--astro-accent) 55%, transparent),
+    var(--lg-shadow);
 }
 
 .app-card__icon {
-  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.09));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.1) 55%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.22),
+    0 4px 12px -4px rgba(0, 0, 0, 0.34);
 }
 
 .app-card__icon :deep(img) {
-  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.35));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
 }
 
 :root[data-theme='light'] .app-card__icon {
-  background: rgba(15, 23, 42, 0.05);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: none;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(241, 247, 255, 0.65) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 8px -2px rgba(15, 23, 42, 0.12);
 }
 
 :root[data-theme='light'] .app-card__icon :deep(img) {
@@ -308,36 +276,38 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
 }
 
 .app-card__footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .app-card__tag {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.app-pill--ok {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(52, 211, 153, 0.24);
-  color: #6ee7b7;
+.app-status-dot {
+  display: inline-block;
+  width: 7.5px;
+  height: 7.5px;
+  margin-top: 2px;
 }
 
-.app-pill--down {
-  background: rgba(244, 63, 94, 0.14);
-  border-color: rgba(251, 113, 133, 0.24);
-  color: #fda4af;
-}
-
-.app-pill--unknown {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: var(--astro-text-secondary);
-}
-
-:root[data-theme='light'] .app-card:hover {
-  border-color: rgba(15, 23, 42, 0.18);
+.app-status-dot--ok {
+  background: var(--astro-status-ok);
   box-shadow:
-    0 10px 24px -10px rgba(15, 23, 42, 0.18),
-    0 0 0 1px color-mix(in srgb, var(--astro-accent) 28%, transparent);
+    0 0 0 2.5px rgba(52, 211, 153, 0.18),
+    0 0 10px rgba(52, 211, 153, 0.72);
+}
+
+.app-status-dot--down {
+  background: var(--astro-status-err);
+  box-shadow:
+    0 0 0 2.5px rgba(251, 113, 133, 0.16),
+    0 0 8px rgba(251, 113, 133, 0.55);
+}
+
+.app-status-dot--unknown {
+  background: var(--astro-status-unknown);
+  opacity: 0.55;
 }
 
 :root[data-theme='light'] .app-card__footer {
@@ -345,23 +315,19 @@ const iconWrapStyle = computed<Record<string, string>>(() => {
 }
 
 :root[data-theme='light'] .app-card__tag {
-  background: rgba(15, 23, 42, 0.06);
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(15, 23, 42, 0.08);
 }
 
-:root[data-theme='light'] .app-pill--ok {
-  background: rgba(5, 150, 105, 0.12);
-  border-color: rgba(5, 150, 105, 0.24);
-  color: #047857;
+:root[data-theme='light'] .app-status-dot--ok {
+  box-shadow:
+    0 0 0 2.5px rgba(5, 150, 105, 0.16),
+    0 0 6px rgba(5, 150, 105, 0.4);
 }
 
-:root[data-theme='light'] .app-pill--down {
-  background: rgba(225, 29, 72, 0.1);
-  border-color: rgba(225, 29, 72, 0.22);
-  color: #be123c;
-}
-
-:root[data-theme='light'] .app-pill--unknown {
-  background: rgba(15, 23, 42, 0.05);
-  border-color: rgba(15, 23, 42, 0.1);
+:root[data-theme='light'] .app-status-dot--down {
+  box-shadow:
+    0 0 0 2.5px rgba(225, 29, 72, 0.14),
+    0 0 6px rgba(225, 29, 72, 0.32);
 }
 </style>

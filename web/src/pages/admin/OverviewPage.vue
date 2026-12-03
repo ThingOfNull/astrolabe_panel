@@ -193,8 +193,13 @@ async function onEditSubmit({ id, patch }: { id: number; patch: Partial<Widget> 
           class="mt-3"
         />
         <div class="mt-2 text-xs text-[color:var(--astro-text-secondary)]">
-          <template v-if="sysInfo && sysInfo.probe_summary.avg_latency_ms >= 0">
-            {{ t('admin.overview.avgLatency', { ms: sysInfo.probe_summary.avg_latency_ms }) }}
+          <template v-if="sysInfo && (sysInfo.probe_summary.ok + sysInfo.probe_summary.down) > 0">
+            {{
+              t('admin.overview.healthBreakdown', {
+                ok: sysInfo.probe_summary.ok,
+                down: sysInfo.probe_summary.down,
+              })
+            }}
           </template>
           <template v-else>
             {{ t('admin.overview.noProbed') }}
@@ -443,7 +448,7 @@ async function onEditSubmit({ id, patch }: { id: number; patch: Partial<Widget> 
                 "
               >
                 <template v-if="item.status === 'ok'">
-                  {{ item.latencyMs >= 0 ? `${item.latencyMs} ms` : t('admin.statusOnline') }}
+                  {{ t('admin.statusOnline') }}
                 </template>
                 <template v-else-if="item.status === 'down'">
                   {{ t('admin.statusOffline') }}

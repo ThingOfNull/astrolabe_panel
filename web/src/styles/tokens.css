@@ -1,9 +1,9 @@
 /* =====================================================================
- * Astrolabe Design Tokens v2
+ * Astrolabe Design Tokens v3 — Liquid Glass
  *
- * Obsidian frosted glass + Linear/Raycast-inspired precision surfaces.
- * Keeps legacy --astro-* vars intact for backward compatibility while
- * providing dedicated admin surface tokens and valid box-shadow tokens.
+ * Apple iOS 26 / macOS Tahoe inspired optical Liquid Glass system:
+ * translucent crystal transmission, Fresnel diagonal specular rims,
+ * internal meniscus gloss, and pointer-reactive caustic sheen.
  * ===================================================================== */
 
 :root,
@@ -12,9 +12,9 @@
 
   /* Radius */
   --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
   --radius-pill: 9999px;
 
   /* Typography scale */
@@ -29,11 +29,53 @@
   --lh-normal: 1.45;
   --lh-relaxed: 1.65;
 
-  /* Glass surfaces for dashboard widgets & floating overlays */
-  --astro-surface-1: rgba(13, 19, 31, 0.66);
-  --astro-surface-2: rgba(13, 19, 31, 0.84);
-  --astro-surface-blur-1: 20px;
-  --astro-surface-blur-2: 28px;
+  /* Liquid Glass crystal surfaces */
+  --astro-liquid-tint: rgba(12, 22, 34, 0.28);
+  --astro-liquid-pill-tint: rgba(10, 18, 30, 0.34);
+  --astro-surface-1: rgba(12, 22, 34, 0.28);
+  --astro-surface-2: rgba(10, 18, 30, 0.34);
+  --astro-surface-modal: rgba(10, 18, 30, 0.72);
+  --astro-surface-blur-1: 12px;
+  --astro-surface-blur-2: 16px;
+
+  /* Liquid Glass specular & optical lighting tokens */
+  --lg-surface-sheen: linear-gradient(
+    162deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.045) 28%,
+    rgba(10, 18, 30, 0.14) 72%,
+    rgba(4, 10, 20, 0.24) 100%
+  );
+  --lg-rim-gradient: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.24) 19%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(125, 211, 252, 0.18) 76%,
+    rgba(255, 255, 255, 0.42) 100%
+  );
+  --lg-rim-gradient-hover: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(186, 230, 253, 0.42) 24%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(56, 189, 248, 0.34) 78%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+  --lg-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.46),
+    inset 1px 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.34),
+    inset 0 -1px 0 rgba(125, 211, 252, 0.2),
+    0 12px 32px -12px rgba(0, 0, 0, 0.52),
+    0 2px 10px -3px rgba(0, 0, 0, 0.3);
+  --lg-shadow-hover:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.62),
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.32),
+    inset 0 -1px 0 rgba(125, 211, 252, 0.34),
+    0 18px 40px -12px rgba(0, 0, 0, 0.6),
+    0 4px 14px -4px rgba(0, 0, 0, 0.36);
 
   /* Admin console opaque modern surfaces */
   --astro-admin-bg: #080c14;
@@ -52,10 +94,10 @@
   --elev-0: 0 0 0 1px var(--astro-glass-border);
   --elev-1:
     inset 0 1px 0 var(--astro-glass-highlight),
-    0 4px 16px -4px rgba(0, 0, 0, 0.42);
+    0 6px 20px -6px rgba(0, 0, 0, 0.46);
   --elev-2:
     inset 0 1px 0 var(--astro-glass-highlight),
-    0 12px 32px -10px rgba(0, 0, 0, 0.56);
+    0 14px 36px -10px rgba(0, 0, 0, 0.58);
   --elev-3:
     inset 0 1px 0 var(--astro-glass-highlight),
     0 24px 64px -16px rgba(0, 0, 0, 0.68);
@@ -64,8 +106,49 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --astro-surface-1: rgba(255, 255, 255, 0.78);
-  --astro-surface-2: rgba(255, 255, 255, 0.9);
+  --astro-liquid-tint: rgba(255, 255, 255, 0.44);
+  --astro-liquid-pill-tint: rgba(255, 255, 255, 0.56);
+  --astro-surface-1: rgba(255, 255, 255, 0.48);
+  --astro-surface-2: rgba(255, 255, 255, 0.58);
+  --astro-surface-modal: rgba(255, 255, 255, 0.82);
+
+  --lg-surface-sheen: linear-gradient(
+    162deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.36) 36%,
+    rgba(226, 238, 250, 0.24) 76%,
+    rgba(255, 255, 255, 0.46) 100%
+  );
+  --lg-rim-gradient: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.68) 22%,
+    rgba(15, 23, 42, 0.1) 52%,
+    rgba(14, 165, 233, 0.24) 78%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
+  --lg-rim-gradient-hover: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(186, 230, 253, 0.75) 26%,
+    rgba(15, 23, 42, 0.12) 52%,
+    rgba(2, 132, 199, 0.36) 78%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
+  --lg-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 1px 0 1px rgba(255, 255, 255, 0.74),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.08),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.22),
+    0 10px 28px -10px rgba(15, 23, 42, 0.16),
+    0 2px 8px -2px rgba(15, 23, 42, 0.08);
+  --lg-shadow-hover:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.1),
+    inset 0 -1px 0 rgba(2, 132, 199, 0.32),
+    0 16px 34px -10px rgba(15, 23, 42, 0.22),
+    0 4px 12px -3px rgba(15, 23, 42, 0.1);
 
   --astro-admin-bg: #f4f6fa;
   --astro-admin-sider: #ffffff;
@@ -79,13 +162,13 @@
   --astro-on-accent-text: #ffffff;
 
   --elev-1:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 4px 14px -4px rgba(15, 23, 42, 0.09);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 4px 16px -4px rgba(15, 23, 42, 0.1);
   --elev-2:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
     0 12px 28px -10px rgba(15, 23, 42, 0.16);
   --elev-3:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
     0 24px 52px -16px rgba(15, 23, 42, 0.24);
 }
 
@@ -98,13 +181,13 @@
 }
 
 .astro-glass--surface-1 {
-  background: var(--astro-surface-1);
-  backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(170%);
+  background: var(--lg-surface-sheen), var(--astro-liquid-tint);
+  backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(215%) brightness(1.07);
+  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1)) saturate(215%) brightness(1.07);
 }
 
 .astro-glass--surface-2 {
-  background: var(--astro-surface-2);
-  backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(185%);
-  -webkit-backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(185%);
+  background: var(--lg-surface-sheen), var(--astro-liquid-pill-tint);
+  backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(225%) brightness(1.09);
+  -webkit-backdrop-filter: blur(var(--astro-surface-blur-2)) saturate(225%) brightness(1.09);
 }

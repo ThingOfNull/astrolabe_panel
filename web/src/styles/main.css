@@ -7,13 +7,13 @@
 :root,
 :root[data-theme='dark'] {
   --astro-bg-base: #080c14;
-  --astro-glass-bg: rgba(13, 19, 31, 0.66);
-  --astro-glass-border: rgba(255, 255, 255, 0.11);
-  --astro-glass-highlight: rgba(255, 255, 255, 0.15);
-  --astro-glass-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.65);
+  --astro-glass-bg: rgba(12, 22, 34, 0.3);
+  --astro-glass-border: rgba(255, 255, 255, 0.22);
+  --astro-glass-highlight: rgba(255, 255, 255, 0.42);
+  --astro-glass-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.58);
   --astro-glass-glow: 0 0 0 0 transparent;
-  --astro-text-primary: #f1f5f9;
-  --astro-text-secondary: #94a3b8;
+  --astro-text-primary: #f8fafc;
+  --astro-text-secondary: #cbd5e1;
   --astro-status-ok: #34d399;
   --astro-status-err: #fb7185;
   --astro-status-warn: #fbbf24;
@@ -22,18 +22,18 @@
   --astro-select-surface: #111827;
   --astro-select-option-highlight: rgba(56, 189, 248, 0.22);
   --astro-on-accent-text: #061018;
-  --astro-wallpaper-scrim: 0.36;
+  --astro-wallpaper-scrim: 0.24;
 }
 
 :root[data-theme='light'] {
-  --astro-bg-base: #f4f6fa;
-  --astro-glass-bg: rgba(255, 255, 255, 0.78);
-  --astro-glass-border: rgba(15, 23, 42, 0.09);
-  --astro-glass-highlight: rgba(255, 255, 255, 0.85);
-  --astro-glass-shadow: 0 14px 34px -20px rgba(15, 23, 42, 0.22);
+  --astro-bg-base: #eef4fa;
+  --astro-glass-bg: rgba(255, 255, 255, 0.48);
+  --astro-glass-border: rgba(255, 255, 255, 0.78);
+  --astro-glass-highlight: rgba(255, 255, 255, 0.96);
+  --astro-glass-shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.2);
   --astro-glass-glow: 0 0 0 0 transparent;
   --astro-text-primary: #0f172a;
-  --astro-text-secondary: #64748b;
+  --astro-text-secondary: #475569;
   --astro-status-ok: #059669;
   --astro-status-err: #e11d48;
   --astro-status-warn: #d97706;
@@ -63,20 +63,21 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Subtle ambient mesh gradient when no wallpaper is active (dark & light) */
+/* Luminous ambient glacial mesh gradient when no wallpaper is active (dark & light) */
 :root[data-theme='dark']:not([data-wallpaper='1']) body {
   background:
-    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(56, 189, 248, 0.14), transparent 65%),
-    radial-gradient(ellipse 70% 50% at 88% 8%, rgba(129, 140, 248, 0.13), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(16, 185, 129, 0.08), transparent 65%),
+    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(56, 189, 248, 0.2), transparent 65%),
+    radial-gradient(ellipse 70% 50% at 88% 8%, rgba(45, 212, 191, 0.16), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(14, 165, 233, 0.12), transparent 65%),
     var(--astro-bg-base);
   background-attachment: fixed;
 }
 
 :root[data-theme='light']:not([data-wallpaper='1']) body {
   background:
-    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(56, 189, 248, 0.12), transparent 65%),
-    radial-gradient(ellipse 70% 50% at 88% 8%, rgba(167, 139, 250, 0.1), transparent 60%),
+    radial-gradient(ellipse 85% 60% at 12% -8%, rgba(56, 189, 248, 0.24), transparent 62%),
+    radial-gradient(ellipse 75% 55% at 90% 10%, rgba(45, 212, 191, 0.2), transparent 58%),
+    radial-gradient(ellipse 65% 50% at 50% 102%, rgba(186, 230, 253, 0.42), transparent 65%),
     var(--astro-bg-base);
   background-attachment: fixed;
 }
@@ -85,7 +86,7 @@ body {
   background-color: transparent;
 }
 
-/* Balanced multi-stop scrim so bright sky/snow wallpaper never washes out UI text */
+/* Lighter balanced scrim so vivid wallpaper hues shine right through Liquid Glass */
 :root[data-wallpaper='1']::before {
   content: '';
   position: fixed;
@@ -95,14 +96,14 @@ body {
   background:
     linear-gradient(
       180deg,
-      rgba(5, 10, 20, calc(var(--astro-wallpaper-scrim, 0.36) + 0.16)) 0%,
-      rgba(5, 10, 20, calc(var(--astro-wallpaper-scrim, 0.36) * 0.72)) 38%,
-      rgba(5, 10, 20, calc(var(--astro-wallpaper-scrim, 0.36) + 0.18)) 100%
+      rgba(4, 10, 20, calc(var(--astro-wallpaper-scrim, 0.24) + 0.08)) 0%,
+      rgba(4, 10, 20, calc(var(--astro-wallpaper-scrim, 0.24) * 0.48)) 38%,
+      rgba(4, 10, 20, calc(var(--astro-wallpaper-scrim, 0.24) + 0.1)) 100%
     ),
     radial-gradient(
       ellipse 125% 100% at 50% 42%,
-      transparent 40%,
-      rgba(2, 6, 14, 0.48) 100%
+      transparent 44%,
+      rgba(2, 6, 14, 0.34) 100%
     );
 }
 
@@ -130,16 +131,116 @@ body {
   background: rgba(148, 163, 184, 0.48);
 }
 
+/* =====================================================================
+ * Liquid Glass Core Optical Material (.liquid-glass)
+ * - Crystal low-opacity body with vibrant saturation & brightness lift
+ * - ::before Fresnel diagonal specular bevel rim (border-masked)
+ * - ::after pointer-tracking caustic light pool + top meniscus sheen
+ * ===================================================================== */
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--lg-surface-sheen), var(--astro-liquid-tint);
+  backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08) contrast(1.03);
+  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08) contrast(1.03);
+  border: 1px solid transparent;
+  box-shadow: var(--lg-shadow);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease;
+}
+
+.liquid-glass--pill {
+  background: var(--lg-surface-sheen), var(--astro-liquid-pill-tint);
+  backdrop-filter: blur(var(--astro-surface-blur-2, 16px)) saturate(225%) brightness(1.1) contrast(1.04);
+  -webkit-backdrop-filter: blur(var(--astro-surface-blur-2, 16px)) saturate(225%) brightness(1.1) contrast(1.04);
+}
+
+.liquid-glass--modal {
+  background: var(--lg-surface-sheen), var(--astro-surface-modal);
+  backdrop-filter: blur(26px) saturate(220%) brightness(1.06);
+  -webkit-backdrop-filter: blur(26px) saturate(220%) brightness(1.06);
+}
+
+/* Signature diagonal Fresnel specular rim hugging any border-radius */
+.liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: var(--lg-rim-gradient);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.24s ease, background 0.24s ease;
+}
+
+/* Top optical meniscus gloss + dynamic cursor-tracking caustic reflection */
+.liquid-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(
+      260px circle at var(--lg-x, 18%) var(--lg-y, 0%),
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(125, 211, 252, 0.085) 36%,
+      transparent 70%
+    );
+  opacity: calc(0.28 + var(--lg-hover, 0) * 0.72);
+  transition: opacity 0.28s ease;
+}
+
+:root[data-theme='light'] .liquid-glass::after {
+  background:
+    radial-gradient(
+      260px circle at var(--lg-x, 18%) var(--lg-y, 0%),
+      rgba(255, 255, 255, 0.65) 0%,
+      rgba(186, 230, 253, 0.22) 38%,
+      transparent 72%
+    );
+  opacity: calc(0.35 + var(--lg-hover, 0) * 0.65);
+}
+
+/* Crisp readability over high-contrast sunlit wallpapers */
+:root[data-wallpaper='1'] .liquid-glass {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.42);
+}
+
+.liquid-glass--interactive:hover {
+  transform: translateY(-2.5px) scale(1.006);
+  box-shadow: var(--lg-shadow-hover);
+}
+
+.liquid-glass--interactive:hover::before {
+  background: var(--lg-rim-gradient-hover);
+}
+
+.liquid-glass--interactive:active {
+  transform: translateY(-0.5px) scale(0.992);
+}
+
 .astro-glass {
-  background: var(--astro-glass-bg);
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  position: relative;
+  isolation: isolate;
+  background: var(--lg-surface-sheen), var(--astro-liquid-tint);
+  backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08);
+  -webkit-backdrop-filter: blur(var(--astro-surface-blur-1, 12px)) saturate(215%) brightness(1.08);
   border: 1px solid var(--astro-glass-border);
   border-radius: var(--radius-md);
-  box-shadow:
-    var(--elev-1),
-    var(--astro-glass-shadow),
-    var(--astro-glass-glow);
+  box-shadow: var(--lg-shadow);
 }
 
 .astro-btn-icon {
@@ -164,22 +265,24 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .astro-btn-icon {
+  .astro-btn-icon,
+  .liquid-glass {
     transition: none;
   }
   .astro-btn-icon:hover,
-  .astro-btn-icon:active {
+  .astro-btn-icon:active,
+  .liquid-glass--interactive:hover,
+  .liquid-glass--interactive:active {
     transform: none;
   }
 }
 
-/* Mobile: reduce GPU blur cost */
+/* Mobile: keep crystal Liquid Glass aesthetic with lighter GPU blur */
 @media (max-width: 767px) {
+  .liquid-glass,
   .astro-glass {
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    background: color-mix(in srgb, var(--astro-bg-base) 86%, transparent);
-    border-color: var(--astro-glass-border);
+    backdrop-filter: blur(10px) saturate(195%) brightness(1.06);
+    -webkit-backdrop-filter: blur(10px) saturate(195%) brightness(1.06);
   }
 }
 

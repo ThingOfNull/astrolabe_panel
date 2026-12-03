@@ -463,12 +463,7 @@ const columns = computed<DataTableColumns<RowItem>>(() => [
         return h(
           NTag,
           { size: 'small', type: 'success', round: true, bordered: false },
-          {
-            default: () =>
-              row.latencyMs >= 0
-                ? `${t('admin.statusOnline')} · ${row.latencyMs}ms`
-                : t('admin.statusOnline'),
-          },
+          { default: () => t('admin.statusOnline') },
         );
       }
       if (row.status === 'down') {

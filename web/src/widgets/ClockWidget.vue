@@ -195,7 +195,7 @@ const flipSlots = computed(() => {
         {{ parts.dateStr }}
       </span>
       <span
-        class="ml-auto shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 font-medium text-[color:var(--astro-text-secondary)]"
+        class="clock-tz-pill ml-auto shrink-0 rounded-full px-2 py-0.5 font-medium text-[color:var(--astro-text-secondary)]"
         :style="{ fontSize: `${Math.round(10 * scale)}px` }"
       >
         {{ tzHint }}
@@ -265,3 +265,15 @@ const flipSlots = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.clock-tz-pill {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme='light'] .clock-tz-pill {
+  border-color: rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.62);
+}
+</style>

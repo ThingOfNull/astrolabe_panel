@@ -322,7 +322,7 @@ async function submitQuickAdd(): Promise<void> {
     <header class="home-topbar mx-auto mb-3.5 flex w-full max-w-[1480px] items-center justify-between gap-3">
       <div class="flex min-w-0 items-center gap-2.5">
         <!-- Brand emblem + title pill -->
-        <div class="home-pill flex items-center gap-2.5 rounded-full px-3.5 py-1.5">
+        <div class="liquid-glass liquid-glass--pill flex items-center gap-2.5 rounded-full px-3.5 py-1.5">
           <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[color:var(--astro-accent)]/20 text-[color:var(--astro-accent)]">
             <Icon
               icon="mdi:compass-rose"
@@ -363,7 +363,7 @@ async function submitQuickAdd(): Promise<void> {
         <button
           v-if="linkSummary.probed > 0"
           type="button"
-          class="home-pill hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-[color:var(--astro-text-secondary)] transition hover:text-[color:var(--astro-text-primary)] md:inline-flex"
+          class="liquid-glass liquid-glass--pill liquid-glass--interactive hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-[color:var(--astro-text-secondary)] transition hover:text-[color:var(--astro-text-primary)] md:inline-flex"
           @click="commandOpen = true"
         >
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -381,7 +381,7 @@ async function submitQuickAdd(): Promise<void> {
           <template #trigger>
             <button
               type="button"
-              class="home-pill hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-[color:var(--astro-text-secondary)] transition hover:text-[color:var(--astro-accent)] lg:inline-flex"
+              class="liquid-glass liquid-glass--pill liquid-glass--interactive hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-[color:var(--astro-text-secondary)] transition hover:text-[color:var(--astro-accent)] lg:inline-flex"
               @click="router.push('/admin/mcp')"
             >
               <Icon
@@ -398,7 +398,7 @@ async function submitQuickAdd(): Promise<void> {
       </div>
 
       <!-- Right floating controls -->
-      <div class="home-pill flex items-center gap-1 rounded-full p-1">
+      <div class="liquid-glass liquid-glass--pill flex items-center gap-1 rounded-full p-1">
         <NTooltip
           trigger="hover"
           placement="bottom"
@@ -717,45 +717,40 @@ async function submitQuickAdd(): Promise<void> {
   overflow: visible;
 }
 
-.home-pill {
-  background: var(--astro-surface-2, rgba(13, 19, 31, 0.78));
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  border: 1px solid var(--astro-glass-border);
-  box-shadow: var(--elev-1);
-}
-
 .home-nav-btn {
   color: var(--astro-text-secondary);
   transition: background-color 160ms ease, color 160ms ease;
 }
 
 .home-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.14);
   color: var(--astro-text-primary);
 }
 
 :root[data-theme='light'] .home-nav-btn:hover {
-  background: rgba(15, 23, 42, 0.06);
+  background: rgba(15, 23, 42, 0.07);
 }
 
 .home-kbd {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 :root[data-theme='light'] .home-kbd {
   border-color: rgba(15, 23, 42, 0.14);
-  background: rgba(15, 23, 42, 0.05);
+  background: rgba(15, 23, 42, 0.06);
 }
 
 .home-admin-cta {
   background: linear-gradient(
     135deg,
-    var(--astro-accent),
-    color-mix(in srgb, var(--astro-accent) 76%, #0284c7)
+    color-mix(in srgb, var(--astro-accent) 95%, #ffffff),
+    color-mix(in srgb, var(--astro-accent) 82%, #0284c7)
   );
   color: var(--astro-on-accent-text);
-  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 6px 18px -6px color-mix(in srgb, var(--astro-accent) 55%, rgba(0, 0, 0, 0.55));
+  text-shadow: none;
 }
 </style>

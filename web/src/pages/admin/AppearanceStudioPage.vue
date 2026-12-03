@@ -227,31 +227,43 @@ const previewStageStyle = computed(() => {
 });
 
 const previewCardStyle = computed(() => {
-  const op = draftCustom.value.glass_opacity ?? 0.62;
+  const rawOp = draftCustom.value.glass_opacity ?? 0.62;
+  const clamped = Math.max(0.35, Math.min(0.88, rawOp));
+  const op = Number((0.16 + ((clamped - 0.35) / (0.88 - 0.35)) * 0.28).toFixed(3));
   if (draftTheme.value === 'light') {
     return {
-      background: 'rgba(255, 255, 255, 0.82)',
-      borderColor: 'rgba(15, 23, 42, 0.1)',
+      background:
+        'linear-gradient(162deg, rgba(255, 255, 255, 0.78) 0%, rgba(241, 247, 255, 0.44) 100%)',
+      borderColor: 'rgba(255, 255, 255, 0.86)',
+      boxShadow:
+        'inset 0 1.5px 1px rgba(255,255,255,0.98), 0 8px 20px -8px rgba(15,23,42,0.16)',
     };
   }
+  const liquidSheen =
+    'linear-gradient(162deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 32%, rgba(4, 10, 20, 0.22) 100%)';
+  const liquidShadow =
+    'inset 0 1.5px 1px rgba(255,255,255,0.44), inset 0 -1px 0 rgba(125,211,252,0.2), 0 10px 24px -10px rgba(0,0,0,0.5)';
   if (draftTheme.value === 'custom') {
     return {
-      background: draftCustom.value.glass_bg || 'rgba(13, 19, 31, 0.68)',
-      borderColor: draftCustom.value.glass_border || 'rgba(255,255,255,0.12)',
+      background: `${liquidSheen}, ${draftCustom.value.glass_bg || 'rgba(13, 19, 31, 0.32)'}`,
+      borderColor: 'rgba(255, 255, 255, 0.24)',
+      boxShadow: liquidShadow,
     };
   }
   if (draftTheme.value === 'custom_image' && glassTintMode.value === 'manual' && draftCustom.value.glass_tint) {
     const rgb = parseHexColor(draftCustom.value.glass_tint);
     if (rgb) {
       return {
-        background: `rgba(${Math.round(rgb.r * 0.42 + 10 * 0.58)}, ${Math.round(rgb.g * 0.42 + 16 * 0.58)}, ${Math.round(rgb.b * 0.42 + 26 * 0.58)}, ${op})`,
-        borderColor: 'rgba(255, 255, 255, 0.16)',
+        background: `${liquidSheen}, rgba(${Math.round(rgb.r * 0.45 + 10 * 0.55)}, ${Math.round(rgb.g * 0.45 + 18 * 0.55)}, ${Math.round(rgb.b * 0.45 + 30 * 0.55)}, ${op})`,
+        borderColor: 'rgba(255, 255, 255, 0.28)',
+        boxShadow: liquidShadow,
       };
     }
   }
   return {
-    background: `rgba(13, 19, 31, ${op})`,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
+    background: `${liquidSheen}, rgba(12, 22, 34, ${op})`,
+    borderColor: 'rgba(255, 255, 255, 0.26)',
+    boxShadow: liquidShadow,
   };
 });
 

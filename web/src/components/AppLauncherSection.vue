@@ -153,7 +153,7 @@ const gridClass = computed(() =>
 <template>
   <section class="w-full space-y-4">
     <!-- Launcher Control Strip: Category Pills + Filter + Sort + Density/Canvas Switch -->
-    <div class="launcher-bar flex flex-wrap items-center justify-between gap-1.5 rounded-2xl px-2.5 py-1.5">
+    <div class="liquid-glass liquid-glass--pill flex flex-wrap items-center justify-between gap-1.5 rounded-3xl px-2.5 py-1.5">
       <!-- Category filter pills (clean wrap, zero scrollbar clutter) -->
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
         <button
@@ -163,7 +163,7 @@ const gridClass = computed(() =>
           class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition"
           :class="
             activeCategory === cat.id
-              ? 'bg-[color:var(--astro-accent)] text-[color:var(--astro-on-accent-text)] shadow-sm'
+              ? 'launcher-cat-pill--active'
               : 'launcher-cat-pill'
           "
           @click="activeCategory = cat.id"
@@ -437,52 +437,67 @@ const gridClass = computed(() =>
 </template>
 
 <style scoped>
-.launcher-bar {
-  background: var(--astro-surface-2, rgba(13, 19, 31, 0.78));
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  border: 1px solid var(--astro-glass-border);
-  box-shadow: var(--elev-1);
-}
-
 .launcher-btn {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   color: var(--astro-text-primary);
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .launcher-btn:hover {
-  background: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 :root[data-theme='light'] .launcher-btn {
-  background: rgba(15, 23, 42, 0.05);
-  border-color: rgba(15, 23, 42, 0.09);
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 6px -2px rgba(15, 23, 42, 0.08);
 }
 
 .launcher-segment {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .launcher-segment__active {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
   color: var(--astro-text-primary);
 }
 
+.launcher-cat-pill--active {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--astro-accent) 96%, #ffffff),
+    color-mix(in srgb, var(--astro-accent) 82%, #0284c7)
+  );
+  color: var(--astro-on-accent-text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 4px 12px -4px color-mix(in srgb, var(--astro-accent) 55%, rgba(0, 0, 0, 0.4));
+  text-shadow: none;
+}
+
 .launcher-count-pill {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--astro-text-secondary);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  color: var(--astro-text-primary);
 }
 
 .launcher-online-pill {
-  background: rgba(16, 185, 129, 0.14);
-  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  backdrop-filter: blur(8px);
+  color: #a7f3d0;
 }
 
 .launcher-divider {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), transparent);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.24), transparent);
 }
 
 :root[data-theme='light'] .launcher-segment {
@@ -491,17 +506,20 @@ const gridClass = computed(() =>
 }
 
 :root[data-theme='light'] .launcher-segment__active {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
   color: var(--astro-text-primary);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
 }
 
 :root[data-theme='light'] .launcher-count-pill {
-  background: rgba(15, 23, 42, 0.07);
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: var(--astro-text-secondary);
 }
 
 :root[data-theme='light'] .launcher-online-pill {
   background: rgba(5, 150, 105, 0.12);
+  border-color: rgba(5, 150, 105, 0.2);
   color: #047857;
 }
 
@@ -510,13 +528,13 @@ const gridClass = computed(() =>
 }
 
 .launcher-cat-pill:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.14);
   color: var(--astro-text-primary);
 }
 
 .launcher-cat-count {
-  background: rgba(255, 255, 255, 0.08);
-  opacity: 0.85;
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 0.9;
 }
 
 :root[data-theme='light'] .launcher-cat-pill:hover {
@@ -524,10 +542,10 @@ const gridClass = computed(() =>
 }
 
 :root[data-theme='light'] .launcher-cat-count {
-  background: rgba(15, 23, 42, 0.07);
+  background: rgba(15, 23, 42, 0.08);
 }
 
 :root[data-theme='light'] .launcher-divider {
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.14), transparent);
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.16), transparent);
 }
 </style>

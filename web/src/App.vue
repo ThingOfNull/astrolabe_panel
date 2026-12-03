@@ -8,6 +8,7 @@ import {
 } from 'naive-ui';
 import { onMounted, onUnmounted, watch } from 'vue';
 
+import { mountLiquidSpecular } from '@/composables/useLiquidSpecular';
 import { useNaiveTheme } from '@/composables/useNaiveTheme';
 import { applyTheme } from '@/composables/useTheme';
 import { useBoardStore } from '@/stores/board';
@@ -33,6 +34,7 @@ onMounted(() => {
     probeStore.subscribeEvents(),
     boardStore.subscribeEvents(),
     dsStore.subscribeEvents(),
+    mountLiquidSpecular(),
   ];
 });
 
